@@ -55,7 +55,7 @@ create table if not exists public.alerts (
   user_id uuid references auth.users(id) on delete cascade not null,
   invoice_id uuid references public.documents(id) on delete cascade not null,
   albaran_id uuid references public.documents(id) on delete set null,
-  alert_type text check (alert_type in ('price_hike', 'qty_mismatch', 'handwritten_issue', 'missing_albaran', 'duplicate_doc')) not null,
+  alert_type text check (alert_type in ('price_hike', 'qty_mismatch', 'handwritten_issue', 'missing_albaran', 'duplicate_doc', 'math_mismatch')) not null,
   severity text check (severity in ('high', 'medium', 'low')) default 'high' not null,
   message text not null,
   financial_impact numeric(12,2), -- Dinero en juego (€)

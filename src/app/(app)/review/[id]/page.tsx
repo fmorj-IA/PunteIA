@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { getDocumentById } from "@/lib/demoStore";
+import { getReviewContext } from "@/lib/demoStore";
 import { SplitReviewClient } from "@/components/review/SplitReviewClient";
 
 export const dynamic = "force-dynamic";
@@ -10,7 +10,8 @@ export default async function ReviewDocumentPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const doc = getDocumentById(id);
+  const { document: doc, matchedAlbaranes, historicalPrices } =
+    getReviewContext(id);
 
   if (!doc) {
     notFound();
@@ -18,7 +19,11 @@ export default async function ReviewDocumentPage({
 
   return (
     <div className="mx-auto max-w-7xl">
-      <SplitReviewClient document={doc} />
+      <SplitReviewClient
+        document={doc}
+        matchedAlbaranes={matchedAlbaranes}
+        historicalPrices={historicalPrices}
+      />
     </div>
   );
 }

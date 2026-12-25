@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import Papa from "papaparse";
 import { listDocuments } from "@/lib/demoStore";
+import { normalizeLocale } from "@/lib/i18n";
 
 export const dynamic = "force-dynamic";
 
@@ -9,6 +10,7 @@ export async function GET(request: NextRequest) {
   const statusFilter = searchParams.get("status") ?? "approved";
   const from = searchParams.get("from") ?? "";
   const to = searchParams.get("to") ?? "";
+  const lang = normalizeLocale(searchParams.get("lang"));
 
   const docs = listDocuments().filter((doc) => {
     if (doc.doc_type !== "factura") return false;
@@ -18,16 +20,29 @@ export async function GET(request: NextRequest) {
     return true;
   });
 
-  const rows = docs.map((doc) => ({
-    Numero_Factura: doc.doc_number ?? doc.id,
-    Fecha: doc.doc_date ?? "",
-    Proveedor: doc.supplier?.name ?? "",
-    NIF_CIF: doc.supplier?.tax_id ?? "",
-    Estado: doc.status,
-    Lineas: doc.lines.length,
-    Alertas_Abiertas: doc.alerts.filter((a) => !a.resolved).length,
-    Importe_Total_EUR: (doc.total_amount ?? 0).toFixed(2).replace(".", ","),
-  }));
+  const rows = docs.map((doc) =>
+    lang === "en"
+      ? {
+          Invoice_Number: doc.doc_number ?? doc.id,
+          Date: doc.doc_date ?? "",
+          Supplier: doc.supplier?.name ?? "",
+          Tax_ID: doc.supplier?.tax_id ?? "",
+          Status: doc.status,
+          Lines: doc.lines.length,
+          Open_Alerts: doc.alerts.filter((a) => !a.resolved).length,
+          Total_Amount_EUR: (doc.total_amount ?? 0).toFixed(2),
+        }
+      : {
+          Numero_Factura: doc.doc_number ?? doc.id,
+          Fecha: doc.doc_date ?? "",
+          Proveedor: doc.supplier?.name ?? "",
+          NIF_CIF: doc.supplier?.tax_id ?? "",
+          Estado: doc.status,
+          Lineas: doc.lines.length,
+          Alertas_Abiertas: doc.alerts.filter((a) => !a.resolved).length,
+          Importe_Total_EUR: (doc.total_amount ?? 0).toFixed(2).replace(".", ","),
+        }
+  );
 
   const csvBody = Papa.unparse(rows, {
     delimiter: ";",
@@ -35,9 +50,9 @@ export async function GET(request: NextRequest) {
     newline: "\r\n",
   });
 
-  // UTF-8 con BOM para compatibilidad directa con Excel en España
   const csvWithBom = `\uFEFF${csvBody}`;
-  const fileName = `punteia-facturas-${new Date().toISOString().slice(0, 10)}.csv`;
+  const prefix = lang === "en" ? "punteia-invoices" : "punteia-facturas";
+  const fileName = `${prefix}-${new Date().toISOString().slice(0, 10)}.csv`;
 
   return new NextResponse(csvWithBom, {
     status: 200,

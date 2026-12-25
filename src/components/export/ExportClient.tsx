@@ -3,9 +3,10 @@
 import * as React from "react";
 import { Download } from "lucide-react";
 import type { DocumentWithRelations } from "@/types/database";
+import { useI18n } from "@/lib/i18n/context";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
-import { cn, formatCurrency, formatDateES } from "@/lib/utils";
+import { cn, formatCurrency, formatDate } from "@/lib/utils";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Tabs } from "@/components/ui/tabs";
@@ -23,6 +24,7 @@ interface ExportClientProps {
 }
 
 export function ExportClient({ invoices }: ExportClientProps) {
+  const { locale, t } = useI18n();
   const [status, setStatus] = React.useState("approved");
   const [fromDate, setFromDate] = React.useState("2026-12-01");
   const [toDate, setToDate] = React.useState("2026-12-31");
@@ -34,18 +36,20 @@ export function ExportClient({ invoices }: ExportClientProps) {
     return true;
   });
 
-  const downloadUrl = `/api/export?status=${encodeURIComponent(status)}&from=${encodeURIComponent(fromDate)}&to=${encodeURIComponent(toDate)}`;
+  const downloadUrl = `/api/export?status=${encodeURIComponent(status)}&from=${encodeURIComponent(fromDate)}&to=${encodeURIComponent(toDate)}&lang=${locale}`;
 
   return (
     <div className="space-y-6">
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Filtros de exportación (Excel España)</CardTitle>
+          <CardTitle className="text-base">{t.export.filtersTitle}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div className="space-y-1.5">
-              <span className="text-xs font-medium text-slate-600">Estado</span>
+              <span className="text-xs font-medium text-slate-600 dark:text-slate-400">
+                {t.export.statusLabel}
+              </span>
               <div>
                 <Tabs
                   value={status}
@@ -53,17 +57,22 @@ export function ExportClient({ invoices }: ExportClientProps) {
                   items={[
                     {
                       value: "approved",
-                      label: "Aprobadas",
+                      label: t.export.tabApproved,
                       count: invoices.filter((i) => i.status === "approved").length,
                     },
                     {
                       value: "needs_review",
-                      label: "Pendientes",
+                      label: t.export.tabPending,
                       count: invoices.filter((i) => i.status === "needs_review").length,
                     },
                     {
+                      value: "disputed",
+                      label: t.export.tabDisputed,
+                      count: invoices.filter((i) => i.status === "disputed").length,
+                    },
+                    {
                       value: "all",
-                      label: "Todas",
+                      label: t.export.tabAll,
                       count: invoices.length,
                     },
                   ]}
@@ -75,9 +84,9 @@ export function ExportClient({ invoices }: ExportClientProps) {
               <div>
                 <label
                   htmlFor="export-from"
-                  className="mb-1 block text-xs font-medium text-slate-600"
+                  className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-400"
                 >
-                  Desde
+                  {t.export.fromLabel}
                 </label>
                 <Input
                   id="export-from"
@@ -90,9 +99,9 @@ export function ExportClient({ invoices }: ExportClientProps) {
               <div>
                 <label
                   htmlFor="export-to"
-                  className="mb-1 block text-xs font-medium text-slate-600"
+                  className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-400"
                 >
-                  Hasta
+                  {t.export.toLabel}
                 </label>
                 <Input
                   id="export-to"
@@ -112,7 +121,7 @@ export function ExportClient({ invoices }: ExportClientProps) {
                 )}
               >
                 <Download className="h-4 w-4" />
-                Descargar CSV ({filtered.length})
+                {t.export.downloadBtn} ({filtered.length})
               </a>
             </div>
           </div>
@@ -122,23 +131,23 @@ export function ExportClient({ invoices }: ExportClientProps) {
       <Card>
         <CardHeader>
           <CardTitle className="text-base">
-            Vista previa ({filtered.length} factura{filtered.length === 1 ? "" : "s"})
+            {t.export.previewTitle} ({filtered.length})
           </CardTitle>
         </CardHeader>
         <CardContent>
           {filtered.length === 0 ? (
-            <p className="py-6 text-center text-sm text-slate-500">
-              No hay facturas que coincidan con el filtro seleccionado.
+            <p className="py-6 text-center text-sm text-slate-500 dark:text-slate-400">
+              {t.export.emptyFiltered}
             </p>
           ) : (
-            <Table>
+            <Table regionLabel={t.export.previewTitle}>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Factura</TableHead>
-                  <TableHead>Proveedor</TableHead>
-                  <TableHead>Fecha</TableHead>
-                  <TableHead>Estado</TableHead>
-                  <TableHead className="text-right">Importe</TableHead>
+                  <TableHead>{t.export.colInvoice}</TableHead>
+                  <TableHead>{t.export.colSupplier}</TableHead>
+                  <TableHead>{t.export.colDate}</TableHead>
+                  <TableHead>{t.export.colStatus}</TableHead>
+                  <TableHead className="text-right">{t.export.colAmount}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -151,7 +160,7 @@ export function ExportClient({ invoices }: ExportClientProps) {
                       {doc.supplier?.name ?? "—"}
                     </TableCell>
                     <TableCell className="whitespace-nowrap font-mono text-xs">
-                      {formatDateES(doc.doc_date)}
+                      {formatDate(doc.doc_date, locale)}
                     </TableCell>
                     <TableCell>
                       <Badge
@@ -164,14 +173,14 @@ export function ExportClient({ invoices }: ExportClientProps) {
                         }
                       >
                         {doc.status === "approved"
-                          ? "Aprobada"
+                          ? t.status.approved
                           : doc.status === "disputed"
-                          ? "En reclamación"
-                          : "Pendiente"}
+                          ? t.status.disputed
+                          : t.status.needs_review_short}
                       </Badge>
                     </TableCell>
                     <TableCell className="whitespace-nowrap text-right font-mono font-semibold">
-                      {formatCurrency(doc.total_amount)}
+                      {formatCurrency(doc.total_amount, locale)}
                     </TableCell>
                   </TableRow>
                 ))}

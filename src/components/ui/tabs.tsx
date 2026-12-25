@@ -15,7 +15,7 @@ export function Tabs({ value, onValueChange, items, className }: TabsProps) {
     <div
       role="tablist"
       className={cn(
-        "inline-flex items-center rounded-lg border border-slate-200 bg-slate-100 p-1",
+        "inline-flex flex-wrap items-center gap-0.5 rounded-lg border border-slate-200 bg-slate-100 p-1 dark:border-slate-800 dark:bg-slate-950",
         className
       )}
     >
@@ -29,10 +29,10 @@ export function Tabs({ value, onValueChange, items, className }: TabsProps) {
             aria-selected={active}
             onClick={() => onValueChange(item.value)}
             className={cn(
-              "inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer",
+              "inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer",
               active
-                ? "bg-white text-slate-900 shadow-xs"
-                : "text-slate-600 hover:text-slate-900"
+                ? "bg-white text-slate-900 shadow-xs dark:bg-slate-800 dark:text-white"
+                : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
             )}
           >
             <span>{item.label}</span>
@@ -40,7 +40,9 @@ export function Tabs({ value, onValueChange, items, className }: TabsProps) {
               <span
                 className={cn(
                   "rounded-full px-1.5 py-0.5 text-[11px] font-semibold",
-                  active ? "bg-slate-900 text-white" : "bg-slate-200 text-slate-700"
+                  active
+                    ? "bg-slate-900 text-white dark:bg-sky-500 dark:text-slate-950"
+                    : "bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-300"
                 )}
               >
                 {item.count}

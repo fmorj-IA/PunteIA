@@ -1,13 +1,11 @@
 # HANDOFF.md — Estado y Relevo (PunteIA)
 
 - **Fecha:** 2026-12-25
-- **Fase:** MVP v1 completo (Hitos 1 a 5 terminados y verificados en verde).
+- **Fase:** MVP v1.1 optimizado (Dark Mode nativo + i18n ES/EN + mejoras de cruce y UX en verde).
 - **Hecho:**
-  - Política Antigravity + `scripts/verify.mjs` + checkpoints en `PROGRESS.md`.
-  - Hito 1: Next.js 15, Tailwind v4, UI components, SEO base, `.env.example`, `supabase/migrations/001_init.sql` (RLS + `unique(user_id, file_hash)`).
-  - Hito 2: SHA-256 (`src/lib/files/hash.ts`), extracción Gemini (`gemini-helium` + Zod) y motor de cruce (`src/lib/reconciliation/engine.ts`) con tests unitarios.
-  - Hito 3: Modo Demo funcional sin `.env` (`mockData.ts`, `demoStore.ts`, `public/demo/*.svg`).
-  - Hito 4: `/dashboard`, `/upload`, `/review/[id]` (Split-Screen), `/export` + `/api/export` (CSV UTF-8 BOM `;`).
-  - Hito 5: `node scripts/verify.mjs` en `PASS` (`tsc`, `lint`, `test`, `build`, 0 `console.log`, todos los archivos ≤250 líneas).
+  - Hitos 1–5 completados y verificados con `node scripts/verify.mjs` (`PASS`, todos los archivos ≤250 líneas).
+  - **Modo Oscuro sin FOUC:** `color-scheme: light dark`, `light-dark()` y selector Sistema / Claro / Oscuro.
+  - **Bilingüe ES / EN completo:** diccionarios tipados (`src/lib/i18n/`), cookie SSR + cambio instantáneo en UI, reclamaciones y CSV.
+  - **Mejoras de alto valor:** verificación aritmética anti-error manuscrito/OCR (`math_mismatch`), autofix 1-clic por línea, pestañas Factura/Albaranes en el visor Split-Screen, botones directos WhatsApp/Email, 4º KPI (*Ahorro detectado*), buscador/filtros en Dashboard y subida por lotes + botón cámara móvil.
 - **Bloqueos:** Ninguno.
-- **Siguiente paso sugerido:** Conectar credenciales reales en `.env.local` (Supabase Auth/Storage + `GEMINI_API_KEY`) o lanzar revisión de seguridad RLS/motor en `/swarm` antes de desplegar en Vercel.
+- **Siguiente paso:** Conectar Supabase Auth/Storage + `GEMINI_API_KEY` reales o diseñar la capa específica de teléfono (PWA / captura guiada en muelle).

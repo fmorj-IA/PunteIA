@@ -3,59 +3,90 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, CheckCircle2, Copy, Save, ShieldAlert } from "lucide-react";
+import {
+  ArrowLeft,
+  CheckCircle2,
+  Copy,
+  Mail,
+  MessageCircle,
+  ShieldAlert,
+} from "lucide-react";
 import { toast } from "sonner";
 import type { DocumentLine, DocumentWithRelations } from "@/types/database";
+import type { HistoricalPriceEntry } from "@/lib/reconciliation/engine";
+import { computeLineDiagnostics } from "@/lib/reconciliation/lineDiagnostics";
 import {
   saveDocumentLinesAction,
   updateDocumentStatusAction,
 } from "@/app/actions/documents";
-import { formatCurrency, formatDateES } from "@/lib/utils";
-import { DocumentViewer } from "@/components/review/DocumentViewer";
+import { useI18n } from "@/lib/i18n/context";
+import { formatCurrency, formatDate } from "@/lib/utils";
+import { DocumentViewer, type ViewerSource } from "@/components/review/DocumentViewer";
 import { ReviewAlerts } from "@/components/review/ReviewAlerts";
+import { ReviewLinesTable } from "@/components/review/ReviewLinesTable";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 
 interface SplitReviewClientProps {
   document: DocumentWithRelations;
+  matchedAlbaranes: DocumentWithRelations[];
+  historicalPrices: HistoricalPriceEntry[];
 }
 
-function buildClaimMessage(doc: DocumentWithRelations): string {
-  const openAlerts = doc.alerts.filter((a) => !a.resolved);
-  const totalImpact = openAlerts.reduce((s, a) => s + (a.financial_impact ?? 0), 0);
-  return [
-    `Hola ${doc.supplier?.name ?? "equipo"},`,
-    `Revisando la ${doc.doc_type} ${doc.doc_number ?? doc.id} (${formatDateES(doc.doc_date)}), hemos detectado las siguientes incidencias:`,
-    ...openAlerts.map((a, idx) => `${idx + 1}. ${a.message}`),
-    totalImpact > 0
-      ? `Importe total a regularizar / abonar: ${formatCurrency(totalImpact)}.`
-      : "Por favor, confirmadnos la revisión antes de tramitar el pago.",
-    "Gracias de antemano.",
-  ].join("\n");
-}
-
-export function SplitReviewClient({ document: doc }: SplitReviewClientProps) {
+export function SplitReviewClient({
+  document: doc,
+  matchedAlbaranes,
+  historicalPrices,
+}: SplitReviewClientProps) {
   const router = useRouter();
+  const { locale, t } = useI18n();
   const [lines, setLines] = React.useState<DocumentLine[]>(doc.lines);
   const [busy, setBusy] = React.useState(false);
 
+  React.useEffect(() => setLines(doc.lines), [doc.lines]);
+
   const totalAmount = lines.reduce((sum, l) => sum + (l.line_total ?? 0), 0);
 
-  function updateLineField(
-    lineId: string,
-    field: "quantity" | "unit_price",
-    rawValue: string
-  ) {
+  const diagnostics = React.useMemo(
+    () =>
+      computeLineDiagnostics({
+        document: doc,
+        lines,
+        matchedAlbaranes,
+        historicalPrices,
+      }),
+    [doc, lines, matchedAlbaranes, historicalPrices]
+  );
+
+  const viewerSources: ViewerSource[] = React.useMemo(() => {
+    const typeLabel =
+      doc.doc_type === "factura" ? t.review.viewerInvoiceTab : t.review.viewerAlbaranTab;
+    return [
+      { id: doc.id, label: `${typeLabel}: ${doc.doc_number ?? doc.id}`, fileUrl: doc.file_url },
+      ...matchedAlbaranes.map((alb) => ({
+        id: alb.id,
+        label: `${t.review.viewerAlbaranTab}: ${alb.doc_number ?? alb.id}`,
+        fileUrl: alb.file_url,
+        badge: alb.handwritten_notes ? "✎" : undefined,
+      })),
+    ];
+  }, [doc, matchedAlbaranes, t]);
+
+  function buildClaimText(): string {
+    const openAlerts = doc.alerts.filter((a) => !a.resolved);
+    const totalImpact = openAlerts.reduce((s, a) => s + (a.financial_impact ?? 0), 0);
+    return [
+      `${t.review.claimGreeting} ${doc.supplier?.name ?? t.review.supplierFallback},`,
+      `${t.review.claimIntro} ${doc.doc_number ?? doc.id} (${formatDate(doc.doc_date, locale)}), ${t.review.claimDetected}`,
+      ...openAlerts.map((a, idx) => `${idx + 1}. [${t.alertTypes[a.alert_type]}] ${a.message}`),
+      totalImpact > 0
+        ? `${t.review.claimTotalImpact} ${formatCurrency(totalImpact, locale)}.`
+        : t.review.claimConfirm,
+      t.review.claimThanks,
+    ].join("\n");
+  }
+
+  function updateLineField(lineId: string, field: "quantity" | "unit_price", rawValue: string) {
     const parsed = Number(rawValue.replace(",", "."));
     if (Number.isNaN(parsed)) return;
     setLines((prev) =>
@@ -78,10 +109,10 @@ export function SplitReviewClient({ document: doc }: SplitReviewClientProps) {
     const res = await saveDocumentLinesAction(doc.id, lines);
     setBusy(false);
     if (res.ok) {
-      toast.success("Líneas guardadas correctamente.");
+      toast.success(t.review.toastLinesSaved);
       router.refresh();
     } else {
-      toast.error(res.error ?? "No se pudieron guardar los cambios.");
+      toast.error(res.error ?? t.review.toastSaveError);
     }
   }
 
@@ -91,55 +122,55 @@ export function SplitReviewClient({ document: doc }: SplitReviewClientProps) {
     const res = await updateDocumentStatusAction(doc.id, status);
     setBusy(false);
     if (res.ok) {
-      toast.success(
-        status === "approved"
-          ? "Factura aprobada y lista para exportar."
-          : "Factura marcada en reclamación."
-      );
+      toast.success(status === "approved" ? t.review.toastApproved : t.review.toastDisputed);
       router.refresh();
     } else {
-      toast.error(res.error ?? "No se pudo actualizar el estado.");
+      toast.error(res.error ?? t.review.toastStatusError);
     }
   }
 
   async function handleCopyClaim() {
     try {
-      await navigator.clipboard.writeText(buildClaimMessage(doc));
-      toast.success("Mensaje de reclamación copiado (listo para WhatsApp/Email).");
+      await navigator.clipboard.writeText(buildClaimText());
+      toast.success(t.review.toastClaimCopied);
     } catch {
-      toast.error("No se pudo copiar automáticamente al portapapeles.");
+      toast.error(t.review.toastCopyError);
     }
   }
 
-  const STATUS_META = {
-    approved: { variant: "success" as const, label: "Aprobada" },
-    disputed: { variant: "destructive" as const, label: "En reclamación" },
-    needs_review: { variant: "warning" as const, label: "Pendiente de revisar" },
-    processing: { variant: "secondary" as const, label: "Procesando" },
-  };
-  const { variant: badgeVariant, label: badgeLabel } = STATUS_META[doc.status];
+  const claimText = buildClaimText();
+  const claimSubject = `${t.review.claimSubjectPrefix} ${doc.doc_number ?? doc.id}`;
+  const whatsappHref = `https://wa.me/?text=${encodeURIComponent(claimText)}`;
+  const mailtoHref = `mailto:?subject=${encodeURIComponent(claimSubject)}&body=${encodeURIComponent(claimText)}`;
+
+  const statusMeta = {
+    approved: { variant: "success" as const, label: t.status.approved },
+    disputed: { variant: "destructive" as const, label: t.status.disputed },
+    needs_review: { variant: "warning" as const, label: t.status.needs_review },
+    processing: { variant: "secondary" as const, label: t.status.processing },
+  }[doc.status];
 
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <Link
-            href="/dashboard"
-            className={buttonVariants({ variant: "outline", size: "sm" })}
-          >
+        <div className="flex min-w-0 items-start gap-3 sm:items-center">
+          <Link href="/dashboard" className={buttonVariants({ variant: "outline", size: "sm" })}>
             <ArrowLeft className="h-4 w-4" />
-            Volver
+            {t.review.back}
           </Link>
-          <div>
-            <div className="flex items-center gap-2">
-              <h1 className="whitespace-nowrap text-xl font-bold text-slate-900">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="whitespace-nowrap text-xl font-bold text-slate-900 dark:text-white">
                 {doc.doc_number ?? doc.id}
               </h1>
-              <Badge variant={badgeVariant}>{badgeLabel}</Badge>
+              <Badge variant={statusMeta.variant}>{statusMeta.label}</Badge>
             </div>
-            <p className="text-xs text-slate-500">
-              {doc.supplier?.name ?? "Proveedor"} · {formatDateES(doc.doc_date)} · Total:{" "}
-              <strong className="text-slate-900">{formatCurrency(totalAmount)}</strong>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              {doc.supplier?.name ?? t.review.supplierFallback} · {formatDate(doc.doc_date, locale)} ·{" "}
+              {t.review.totalLabel}:{" "}
+              <strong className="text-slate-900 dark:text-white">
+                {formatCurrency(totalAmount, locale)}
+              </strong>
             </p>
           </div>
         </div>
@@ -147,100 +178,46 @@ export function SplitReviewClient({ document: doc }: SplitReviewClientProps) {
         <div className="flex flex-wrap items-center gap-2">
           <Button variant="outline" size="sm" onClick={handleCopyClaim}>
             <Copy className="h-4 w-4" />
-            Copiar texto de reclamación
+            {t.review.copyClaim}
           </Button>
-          <Button
-            variant="destructive"
-            size="sm"
-            disabled={busy}
-            onClick={() => handleStatus("disputed")}
+          <a
+            href={whatsappHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={buttonVariants({ variant: "outline", size: "sm" })}
           >
+            <MessageCircle className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+            {t.review.whatsappClaim}
+          </a>
+          <a href={mailtoHref} className={buttonVariants({ variant: "outline", size: "sm" })}>
+            <Mail className="h-4 w-4" />
+            {t.review.emailClaim}
+          </a>
+          <Button variant="destructive" size="sm" disabled={busy} onClick={() => handleStatus("disputed")}>
             <ShieldAlert className="h-4 w-4" />
-            Reclamar
+            {t.review.disputeBtn}
           </Button>
-          <Button
-            variant="success"
-            size="sm"
-            disabled={busy}
-            onClick={() => handleStatus("approved")}
-          >
+          <Button variant="success" size="sm" disabled={busy} onClick={() => handleStatus("approved")}>
             <CheckCircle2 className="h-4 w-4" />
-            Aprobar Factura
+            {t.review.approveBtn}
           </Button>
         </div>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-12">
-        <div className="min-w-0 lg:col-span-5 lg:min-h-[620px]">
-          <DocumentViewer fileUrl={doc.file_url} title={doc.doc_number ?? doc.id} />
+        <div className="min-w-0 lg:col-span-5 lg:min-h-[640px]">
+          <DocumentViewer sources={viewerSources} />
         </div>
-
         <div className="min-w-0 space-y-4 lg:col-span-7">
-          <ReviewAlerts
-            alerts={doc.alerts}
-            handwrittenNotes={doc.handwritten_notes}
+          <ReviewAlerts alerts={doc.alerts} handwrittenNotes={doc.handwritten_notes} />
+          <ReviewLinesTable
+            lines={lines}
+            diagnostics={diagnostics}
+            documentTotal={doc.total_amount}
+            busy={busy}
+            onUpdateField={updateLineField}
+            onSave={handleSaveLines}
           />
-
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between">
-              <CardTitle className="text-sm">Líneas extraídas (editable)</CardTitle>
-              <Button size="sm" variant="outline" disabled={busy} onClick={handleSaveLines}>
-                <Save className="h-3.5 w-3.5" />
-                Guardar cambios
-              </Button>
-            </CardHeader>
-            <CardContent>
-              <Table className="min-w-[600px]">
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Concepto</TableHead>
-                    <TableHead className="whitespace-nowrap">Albarán</TableHead>
-                    <TableHead className="w-24 whitespace-nowrap">Cant.</TableHead>
-                    <TableHead className="w-28 whitespace-nowrap">P. Unit (€)</TableHead>
-                    <TableHead className="whitespace-nowrap text-right">Total</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {lines.map((line) => (
-                    <TableRow key={line.id}>
-                      <TableCell className="min-w-[190px]">
-                        <div className="font-medium text-slate-900">{line.description}</div>
-                        {line.supplier_sku ? (
-                          <div className="font-mono text-[11px] text-slate-500">
-                            SKU: {line.supplier_sku} · {line.unit}
-                          </div>
-                        ) : null}
-                      </TableCell>
-                      <TableCell className="whitespace-nowrap font-mono text-xs text-slate-600">
-                        {line.referenced_albaran_number ?? "—"}
-                      </TableCell>
-                      <TableCell>
-                        <Input
-                          type="number"
-                          step="0.01"
-                          value={line.quantity}
-                          onChange={(e) => updateLineField(line.id, "quantity", e.target.value)}
-                          className="h-8 min-w-[74px] font-mono text-xs"
-                        />
-                      </TableCell>
-                      <TableCell>
-                        <Input
-                          type="number"
-                          step="0.01"
-                          value={line.unit_price ?? 0}
-                          onChange={(e) => updateLineField(line.id, "unit_price", e.target.value)}
-                          className="h-8 min-w-[88px] font-mono text-xs"
-                        />
-                      </TableCell>
-                      <TableCell className="whitespace-nowrap text-right font-mono text-xs font-semibold">
-                        {formatCurrency(line.line_total)}
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </CardContent>
-          </Card>
         </div>
       </div>
     </div>

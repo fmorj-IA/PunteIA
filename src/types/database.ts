@@ -17,6 +17,7 @@ export const AlertTypeSchema = z.enum([
   "handwritten_issue",
   "missing_albaran",
   "duplicate_doc",
+  "math_mismatch",
 ]);
 export type AlertType = z.infer<typeof AlertTypeSchema>;
 

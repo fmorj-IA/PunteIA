@@ -6,11 +6,9 @@ import type {
   ExtractedDocument,
   Supplier,
 } from "@/types/database";
+import { buildInitialDemoState, DEMO_USER_ID } from "@/lib/mockData";
 import {
-  buildInitialDemoState,
-  DEMO_USER_ID,
-} from "@/lib/mockData";
-import {
+  matchCandidateAlbaranes,
   reconcileInvoice,
   type HistoricalPriceEntry,
   type ReconcilableDocument,
@@ -33,13 +31,69 @@ function getStore(): DemoStoreState {
   return globalForDemo.__punteiaDemoStore;
 }
 
+function buildAlertsForInvoice(
+  store: DemoStoreState,
+  doc: DocumentWithRelations,
+  resolved: boolean
+): AlertRecord[] {
+  const candidateAlbaranes: ReconcilableDocument[] = store.documents
+    .filter((d) => d.doc_type === "albaran")
+    .map((d) => ({ document: d, lines: d.lines }));
+
+  const result = reconcileInvoice({
+    invoice: { document: doc, lines: doc.lines },
+    existingDocuments: store.documents,
+    candidateAlbaranes,
+    historicalPrices: store.historicalPrices,
+  });
+
+  return result.alerts.map((a, idx) => ({
+    id: `alert-${doc.id}-${idx + 1}`,
+    user_id: doc.user_id,
+    invoice_id: doc.id,
+    albaran_id: a.albaran_id,
+    alert_type: a.alert_type,
+    severity: a.severity,
+    message: a.message,
+    financial_impact: a.financial_impact,
+    resolved,
+    created_at: doc.created_at,
+  }));
+}
+
 export function listDocuments(): DocumentWithRelations[] {
-  const { documents } = getStore();
-  return [...documents].sort((a, b) => b.created_at.localeCompare(a.created_at));
+  return [...getStore().documents].sort((a, b) =>
+    b.created_at.localeCompare(a.created_at)
+  );
 }
 
 export function getDocumentById(id: string): DocumentWithRelations | null {
   return getStore().documents.find((d) => d.id === id) ?? null;
+}
+
+export function getReviewContext(id: string) {
+  const store = getStore();
+  const doc = store.documents.find((d) => d.id === id) ?? null;
+  if (!doc || doc.doc_type !== "factura") {
+    return {
+      document: doc,
+      matchedAlbaranes: [] as DocumentWithRelations[],
+      historicalPrices: store.historicalPrices,
+    };
+  }
+  const candidates = store.documents
+    .filter((d) => d.doc_type === "albaran")
+    .map((d) => ({ document: d, lines: d.lines }));
+  const matchedIds = new Set(
+    matchCandidateAlbaranes({ document: doc, lines: doc.lines }, candidates).map(
+      (m) => m.document.id
+    )
+  );
+  return {
+    document: doc,
+    matchedAlbaranes: store.documents.filter((d) => matchedIds.has(d.id)),
+    historicalPrices: store.historicalPrices,
+  };
 }
 
 export function findDocumentByHash(fileHash: string): DocumentWithRelations | null {
@@ -52,6 +106,7 @@ export function getDashboardStats() {
   const currentMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
 
   let alertMoneyEur = 0;
+  let detectedSavingsEur = 0;
   let pendingReviewCount = 0;
   let approvedThisMonthCount = 0;
 
@@ -67,14 +122,16 @@ export function getDashboardStats() {
       approvedThisMonthCount += 1;
     }
     for (const alert of doc.alerts) {
-      if (!alert.resolved && alert.financial_impact) {
-        alertMoneyEur += alert.financial_impact;
+      if (alert.financial_impact) {
+        detectedSavingsEur += alert.financial_impact;
+        if (!alert.resolved) alertMoneyEur += alert.financial_impact;
       }
     }
   }
 
   return {
     alertMoneyEur: Math.round(alertMoneyEur * 100) / 100,
+    detectedSavingsEur: Math.round(detectedSavingsEur * 100) / 100,
     pendingReviewCount,
     approvedThisMonthCount,
   };
@@ -94,7 +151,6 @@ export function createDocumentFromExtraction(params: {
         s.tax_id?.toUpperCase() === params.extracted.supplier_tax_id.toUpperCase()) ||
       s.name.toLowerCase() === params.extracted.supplier_name.toLowerCase()
   );
-
   if (!supplier) {
     supplier = {
       id: `sup-${Date.now()}`,
@@ -106,7 +162,7 @@ export function createDocumentFromExtraction(params: {
     store.suppliers.push(supplier);
   }
 
-  const docId = `${params.extracted.doc_type === "factura" ? "fac" : "alb"}-${Date.now()}`;
+  const docId = `${params.extracted.doc_type === "factura" ? "fac" : "alb"}-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
   const lines: DocumentLine[] = params.extracted.lines.map((line, index) => ({
     id: `line-${docId}-${index + 1}`,
     document_id: docId,
@@ -141,32 +197,8 @@ export function createDocumentFromExtraction(params: {
   };
 
   if (baseDoc.doc_type === "factura") {
-    const candidateAlbaranes: ReconcilableDocument[] = store.documents
-      .filter((d) => d.doc_type === "albaran")
-      .map((d) => ({ document: d, lines: d.lines }));
-
-    const result = reconcileInvoice({
-      invoice: { document: baseDoc, lines: baseDoc.lines },
-      existingDocuments: store.documents,
-      candidateAlbaranes,
-      historicalPrices: store.historicalPrices,
-    });
-
-    const generatedAlerts: AlertRecord[] = result.alerts.map((a, idx) => ({
-      id: `alert-${docId}-${idx + 1}`,
-      user_id: DEMO_USER_ID,
-      invoice_id: docId,
-      albaran_id: a.albaran_id,
-      alert_type: a.alert_type,
-      severity: a.severity,
-      message: a.message,
-      financial_impact: a.financial_impact,
-      resolved: false,
-      created_at: nowIso,
-    }));
-
-    baseDoc.alerts = generatedAlerts;
-    baseDoc.status = generatedAlerts.length > 0 ? "needs_review" : "approved";
+    baseDoc.alerts = buildAlertsForInvoice(store, baseDoc, false);
+    baseDoc.status = baseDoc.alerts.length > 0 ? "needs_review" : "approved";
   }
 
   store.documents.unshift(baseDoc);
@@ -178,7 +210,8 @@ export function updateDocumentLinesAndStatus(params: {
   lines?: DocumentLine[];
   status?: DocumentStatus;
 }): DocumentWithRelations | null {
-  const doc = getDocumentById(params.id);
+  const store = getStore();
+  const doc = store.documents.find((d) => d.id === params.id) ?? null;
   if (!doc) return null;
 
   if (params.lines) {
@@ -190,9 +223,10 @@ export function updateDocumentLinesAndStatus(params: {
           : l.line_total,
     }));
     doc.total_amount =
-      Math.round(
-        doc.lines.reduce((sum, l) => sum + (l.line_total ?? 0), 0) * 100
-      ) / 100;
+      Math.round(doc.lines.reduce((sum, l) => sum + (l.line_total ?? 0), 0) * 100) / 100;
+    if (doc.doc_type === "factura") {
+      doc.alerts = buildAlertsForInvoice(store, doc, doc.status === "approved");
+    }
   }
 
   if (params.status) {

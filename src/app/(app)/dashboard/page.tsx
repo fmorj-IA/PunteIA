@@ -1,54 +1,30 @@
 import Link from "next/link";
 import {
-  AlertTriangle,
-  ArrowRight,
   CheckCircle2,
   Clock,
   Euro,
-  FileText,
+  PiggyBank,
   UploadCloud,
 } from "lucide-react";
 import { getDashboardStats, listDocuments } from "@/lib/demoStore";
-import { formatCurrency, formatDateES } from "@/lib/utils";
-import { Badge } from "@/components/ui/badge";
+import { getServerI18n } from "@/lib/i18n/server";
+import { formatCurrency } from "@/lib/utils";
 import { buttonVariants } from "@/components/ui/button";
 import {
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import type { DocumentStatus } from "@/types/database";
+import { DocumentsTableClient } from "@/components/dashboard/DocumentsTableClient";
 
 export const dynamic = "force-dynamic";
 
-function statusBadge(status: DocumentStatus) {
-  switch (status) {
-    case "approved":
-      return <Badge variant="success">Aprobada</Badge>;
-    case "disputed":
-      return <Badge variant="destructive">En reclamación</Badge>;
-    case "needs_review":
-      return <Badge variant="warning">Pendiente de revisar</Badge>;
-    default:
-      return <Badge variant="secondary">Procesando</Badge>;
-  }
-}
-
-export default function DashboardPage() {
+export default async function DashboardPage() {
+  const { locale, t } = await getServerI18n();
   const stats = getDashboardStats();
   const documents = listDocuments();
 
-  // Priorizar documentos con alertas abiertas arriba
   const prioritized = [...documents].sort((a, b) => {
     const aOpen = a.alerts.filter((al) => !al.resolved).length;
     const bOpen = b.alerts.filter((al) => !al.resolved).length;
@@ -60,163 +36,90 @@ export default function DashboardPage() {
     <div className="mx-auto max-w-6xl space-y-6">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-            Deja de puntear albaranes y facturas a mano.
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+            {t.dashboard.h1}
           </h1>
-          <p className="mt-1 text-sm text-slate-600">
-            Centro de control de discrepancias de precios, cantidades y duplicados.
+          <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
+            {t.dashboard.subtitle}
           </p>
         </div>
         <Link href="/upload" className={buttonVariants()}>
           <UploadCloud className="h-4 w-4" />
-          Subir documentos
+          {t.dashboard.uploadCta}
         </Link>
       </div>
 
-      {/* 3 KPIs principales según PROJECT_SPEC.md */}
-      <div className="grid gap-4 md:grid-cols-3">
-        <Card className="border-red-200 bg-red-50/40">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <Card className="border-red-200 bg-red-50/40 dark:border-red-900/60 dark:bg-red-950/30">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-red-900">
-              Dinero en alertas
+            <CardTitle className="text-sm font-medium text-red-900 dark:text-red-300">
+              {t.dashboard.kpiRiskTitle}
             </CardTitle>
-            <Euro className="h-4 w-4 text-red-600" />
+            <Euro className="h-4 w-4 text-red-600 dark:text-red-400" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-red-700">
-              {formatCurrency(stats.alertMoneyEur)}
+            <div className="text-2xl font-bold text-red-700 dark:text-red-300">
+              {formatCurrency(stats.alertMoneyEur, locale)}
             </div>
-            <p className="mt-1 text-xs text-red-700/80">
-              Sobrecostes y diferencias detectadas pendientes
+            <p className="mt-1 text-xs text-red-700/80 dark:text-red-400/80">
+              {t.dashboard.kpiRiskHint}
             </p>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-slate-600">
-              Documentos pendientes de revisar
+            <CardTitle className="text-sm font-medium text-slate-600 dark:text-slate-400">
+              {t.dashboard.kpiPendingTitle}
             </CardTitle>
-            <Clock className="h-4 w-4 text-amber-600" />
+            <Clock className="h-4 w-4 text-amber-600 dark:text-amber-400" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-slate-900">
+            <div className="text-2xl font-bold text-slate-900 dark:text-white">
               {stats.pendingReviewCount}
             </div>
-            <p className="mt-1 text-xs text-slate-500">
-              Requieren validación humana en Split-Screen
+            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+              {t.dashboard.kpiPendingHint}
             </p>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-slate-600">
-              Facturas aprobadas este mes
+            <CardTitle className="text-sm font-medium text-slate-600 dark:text-slate-400">
+              {t.dashboard.kpiApprovedTitle}
             </CardTitle>
-            <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+            <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-slate-900">
+            <div className="text-2xl font-bold text-slate-900 dark:text-white">
               {stats.approvedThisMonthCount}
             </div>
-            <p className="mt-1 text-xs text-slate-500">
-              Listas para exportar a gestoría o ERP
+            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+              {t.dashboard.kpiApprovedHint}
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card className="border-emerald-200 bg-emerald-50/30 dark:border-emerald-900/60 dark:bg-emerald-950/25">
+          <CardHeader className="flex flex-row items-center justify-between pb-2">
+            <CardTitle className="text-sm font-medium text-emerald-900 dark:text-emerald-300">
+              {t.dashboard.kpiSavedTitle}
+            </CardTitle>
+            <PiggyBank className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold text-emerald-700 dark:text-emerald-300">
+              {formatCurrency(stats.detectedSavingsEur, locale)}
+            </div>
+            <p className="mt-1 text-xs text-emerald-700/80 dark:text-emerald-400/80">
+              {t.dashboard.kpiSavedHint}
             </p>
           </CardContent>
         </Card>
       </div>
 
-      {/* Lista priorizada de documentos */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Documentos y alertas priorizadas</CardTitle>
-          <CardDescription>
-            Las facturas con incidencias abiertas aparecen primero para revisión rápida.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Documento</TableHead>
-                <TableHead>Proveedor</TableHead>
-                <TableHead>Fecha</TableHead>
-                <TableHead className="text-right">Importe</TableHead>
-                <TableHead>Alertas</TableHead>
-                <TableHead>Estado</TableHead>
-                <TableHead className="text-right">Acción</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {prioritized.map((doc) => {
-                const openAlerts = doc.alerts.filter((a) => !a.resolved);
-                const impact = openAlerts.reduce(
-                  (sum, a) => sum + (a.financial_impact ?? 0),
-                  0
-                );
-                return (
-                  <TableRow
-                    key={doc.id}
-                    className={openAlerts.length > 0 ? "bg-red-50/30" : undefined}
-                  >
-                    <TableCell className="whitespace-nowrap font-medium">
-                      <div className="flex items-center gap-2">
-                        <FileText className="h-4 w-4 shrink-0 text-slate-400" />
-                        <div>
-                          <div className="font-mono text-xs font-semibold text-slate-900">
-                            {doc.doc_number ?? doc.id}
-                          </div>
-                          <div className="text-[11px] uppercase text-slate-500">
-                            {doc.doc_type === "albaran" ? "ALBARÁN" : "FACTURA"}
-                          </div>
-                        </div>
-                      </div>
-                    </TableCell>
-                    <TableCell className="whitespace-nowrap">
-                      {doc.supplier?.name ?? "Sin proveedor"}
-                    </TableCell>
-                    <TableCell className="whitespace-nowrap font-mono text-xs">
-                      {formatDateES(doc.doc_date)}
-                    </TableCell>
-                    <TableCell className="whitespace-nowrap text-right font-mono font-semibold">
-                      {formatCurrency(doc.total_amount)}
-                    </TableCell>
-                    <TableCell className="whitespace-nowrap">
-                      {openAlerts.length > 0 ? (
-                        <div className="flex items-center gap-1.5 text-xs font-semibold text-red-700">
-                          <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
-                          <span>
-                            {openAlerts.length} alerta{openAlerts.length > 1 ? "s" : ""}
-                            {impact > 0 ? ` (${formatCurrency(impact)})` : ""}
-                          </span>
-                        </div>
-                      ) : doc.handwritten_notes ? (
-                        <Badge variant="warning">Nota manuscrita</Badge>
-                      ) : (
-                        <span className="text-xs text-emerald-700">Sin incidencias</span>
-                      )}
-                    </TableCell>
-                    <TableCell>{statusBadge(doc.status)}</TableCell>
-                    <TableCell className="text-right">
-                      <Link
-                        href={`/review/${doc.id}`}
-                        className={buttonVariants({
-                          size: "sm",
-                          variant: openAlerts.length > 0 ? "destructive" : "outline",
-                        })}
-                      >
-                        Revisar
-                        <ArrowRight className="h-3.5 w-3.5" />
-                      </Link>
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
-        </CardContent>
-      </Card>
+      <DocumentsTableClient documents={prioritized} />
     </div>
   );
 }
