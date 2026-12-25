@@ -3,14 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import {
-  AlertTriangle,
-  ArrowLeft,
-  CheckCircle2,
-  Copy,
-  Save,
-  ShieldAlert,
-} from "lucide-react";
+import { ArrowLeft, CheckCircle2, Copy, Save, ShieldAlert } from "lucide-react";
 import { toast } from "sonner";
 import type { DocumentLine, DocumentWithRelations } from "@/types/database";
 import {
@@ -19,6 +12,7 @@ import {
 } from "@/app/actions/documents";
 import { formatCurrency, formatDateES } from "@/lib/utils";
 import { DocumentViewer } from "@/components/review/DocumentViewer";
+import { ReviewAlerts } from "@/components/review/ReviewAlerts";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -39,7 +33,7 @@ interface SplitReviewClientProps {
 function buildClaimMessage(doc: DocumentWithRelations): string {
   const openAlerts = doc.alerts.filter((a) => !a.resolved);
   const totalImpact = openAlerts.reduce((s, a) => s + (a.financial_impact ?? 0), 0);
-  const lines = [
+  return [
     `Hola ${doc.supplier?.name ?? "equipo"},`,
     `Revisando la ${doc.doc_type} ${doc.doc_number ?? doc.id} (${formatDateES(doc.doc_date)}), hemos detectado las siguientes incidencias:`,
     ...openAlerts.map((a, idx) => `${idx + 1}. ${a.message}`),
@@ -47,8 +41,7 @@ function buildClaimMessage(doc: DocumentWithRelations): string {
       ? `Importe total a regularizar / abonar: ${formatCurrency(totalImpact)}.`
       : "Por favor, confirmadnos la revisión antes de tramitar el pago.",
     "Gracias de antemano.",
-  ];
-  return lines.join("\n");
+  ].join("\n");
 }
 
 export function SplitReviewClient({ document: doc }: SplitReviewClientProps) {
@@ -56,7 +49,6 @@ export function SplitReviewClient({ document: doc }: SplitReviewClientProps) {
   const [lines, setLines] = React.useState<DocumentLine[]>(doc.lines);
   const [busy, setBusy] = React.useState(false);
 
-  const openAlerts = doc.alerts.filter((a) => !a.resolved);
   const totalAmount = lines.reduce((sum, l) => sum + (l.line_total ?? 0), 0);
 
   function updateLineField(
@@ -111,14 +103,21 @@ export function SplitReviewClient({ document: doc }: SplitReviewClientProps) {
   }
 
   async function handleCopyClaim() {
-    const text = buildClaimMessage(doc);
     try {
-      await navigator.clipboard.writeText(text);
+      await navigator.clipboard.writeText(buildClaimMessage(doc));
       toast.success("Mensaje de reclamación copiado (listo para WhatsApp/Email).");
     } catch {
       toast.error("No se pudo copiar automáticamente al portapapeles.");
     }
   }
+
+  const STATUS_META = {
+    approved: { variant: "success" as const, label: "Aprobada" },
+    disputed: { variant: "destructive" as const, label: "En reclamación" },
+    needs_review: { variant: "warning" as const, label: "Pendiente de revisar" },
+    processing: { variant: "secondary" as const, label: "Procesando" },
+  };
+  const { variant: badgeVariant, label: badgeLabel } = STATUS_META[doc.status];
 
   return (
     <div className="space-y-5">
@@ -135,21 +134,7 @@ export function SplitReviewClient({ document: doc }: SplitReviewClientProps) {
               <h1 className="text-xl font-bold text-slate-900">
                 {doc.doc_number ?? doc.id}
               </h1>
-              <Badge
-                variant={
-                  doc.status === "approved"
-                    ? "success"
-                    : doc.status === "disputed"
-                    ? "destructive"
-                    : "warning"
-                }
-              >
-                {doc.status === "approved"
-                  ? "Aprobada"
-                  : doc.status === "disputed"
-                  ? "En reclamación"
-                  : "Pendiente de revisar"}
-              </Badge>
+              <Badge variant={badgeVariant}>{badgeLabel}</Badge>
             </div>
             <p className="text-xs text-slate-500">
               {doc.supplier?.name ?? "Proveedor"} · {formatDateES(doc.doc_date)} · Total:{" "}
@@ -184,62 +169,21 @@ export function SplitReviewClient({ document: doc }: SplitReviewClientProps) {
         </div>
       </div>
 
-      {/* Split-Screen: Visor izquierdo + Alertas y tabla editable derecha */}
       <div className="grid gap-6 lg:grid-cols-12">
         <div className="min-h-[620px] lg:col-span-5">
-          <DocumentViewer
-            fileUrl={doc.file_url}
-            title={doc.doc_number ?? doc.id}
-          />
+          <DocumentViewer fileUrl={doc.file_url} title={doc.doc_number ?? doc.id} />
         </div>
 
         <div className="space-y-4 lg:col-span-7">
-          {openAlerts.length > 0 ? (
-            <div className="space-y-2.5">
-              {openAlerts.map((alert) => (
-                <div
-                  key={alert.id}
-                  className="flex items-start justify-between gap-3 rounded-lg border border-red-200 bg-red-50 p-3.5"
-                >
-                  <div className="flex items-start gap-2.5">
-                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-red-600" />
-                    <div>
-                      <p className="text-xs font-bold uppercase tracking-wide text-red-800">
-                        {alert.alert_type.replace("_", " ")}
-                      </p>
-                      <p className="mt-0.5 text-sm text-red-900">{alert.message}</p>
-                    </div>
-                  </div>
-                  {alert.financial_impact ? (
-                    <Badge variant="destructive" className="shrink-0 font-mono">
-                      {formatCurrency(alert.financial_impact)}
-                    </Badge>
-                  ) : null}
-                </div>
-              ))}
-            </div>
-          ) : (
-            <div className="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 p-3.5 text-sm text-emerald-800">
-              <CheckCircle2 className="h-4 w-4 shrink-0" />
-              <span>Sin discrepancias abiertas en este documento.</span>
-            </div>
-          )}
-
-          {doc.handwritten_notes ? (
-            <div className="rounded-lg border border-amber-200 bg-amber-50 p-3.5 text-sm text-amber-900">
-              <strong>Anotación manuscrita detectada:</strong> {doc.handwritten_notes}
-            </div>
-          ) : null}
+          <ReviewAlerts
+            alerts={doc.alerts}
+            handwrittenNotes={doc.handwritten_notes}
+          />
 
           <Card>
             <CardHeader className="flex flex-row items-center justify-between">
               <CardTitle className="text-sm">Líneas extraídas (editable)</CardTitle>
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={busy}
-                onClick={handleSaveLines}
-              >
+              <Button size="sm" variant="outline" disabled={busy} onClick={handleSaveLines}>
                 <Save className="h-3.5 w-3.5" />
                 Guardar cambios
               </Button>
@@ -259,9 +203,7 @@ export function SplitReviewClient({ document: doc }: SplitReviewClientProps) {
                   {lines.map((line) => (
                     <TableRow key={line.id}>
                       <TableCell>
-                        <div className="font-medium text-slate-900">
-                          {line.description}
-                        </div>
+                        <div className="font-medium text-slate-900">{line.description}</div>
                         {line.supplier_sku ? (
                           <div className="font-mono text-[11px] text-slate-500">
                             SKU: {line.supplier_sku} · {line.unit}
@@ -276,9 +218,7 @@ export function SplitReviewClient({ document: doc }: SplitReviewClientProps) {
                           type="number"
                           step="0.01"
                           value={line.quantity}
-                          onChange={(e) =>
-                            updateLineField(line.id, "quantity", e.target.value)
-                          }
+                          onChange={(e) => updateLineField(line.id, "quantity", e.target.value)}
                           className="h-8 font-mono text-xs"
                         />
                       </TableCell>
@@ -287,9 +227,7 @@ export function SplitReviewClient({ document: doc }: SplitReviewClientProps) {
                           type="number"
                           step="0.01"
                           value={line.unit_price ?? 0}
-                          onChange={(e) =>
-                            updateLineField(line.id, "unit_price", e.target.value)
-                          }
+                          onChange={(e) => updateLineField(line.id, "unit_price", e.target.value)}
                           className="h-8 font-mono text-xs"
                         />
                       </TableCell>

@@ -1,13 +1,13 @@
 # HANDOFF.md — Estado y Relevo (PunteIA)
 
 - **Fecha:** 2026-12-25
-- **Fase:** Pre-Hito 1 (documentación y política de agentes completadas; sin scaffolding aún).
+- **Fase:** MVP v1 completo (Hitos 1 a 5 terminados y verificados en verde).
 - **Hecho:**
-  - Especificación (`PROJECT_SPEC.md`) y hoja de ruta (`ANTIGRAVITY_RULES.md`) listas.
-  - Política de modelos, cuotas y `/swarm` configurada en `.agents/skills/model-routing/SKILL.md`, `config/models.toml` y `AGENTS.md`.
-  - Creados `MAP.md` y `scripts/verify.mjs` (verificación en verde).
+  - Política Antigravity + `scripts/verify.mjs` + checkpoints en `PROGRESS.md`.
+  - Hito 1: Next.js 15, Tailwind v4, UI components, SEO base, `.env.example`, `supabase/migrations/001_init.sql` (RLS + `unique(user_id, file_hash)`).
+  - Hito 2: SHA-256 (`src/lib/files/hash.ts`), extracción Gemini (`gemini-helium` + Zod) y motor de cruce (`src/lib/reconciliation/engine.ts`) con tests unitarios.
+  - Hito 3: Modo Demo funcional sin `.env` (`mockData.ts`, `demoStore.ts`, `public/demo/*.svg`).
+  - Hito 4: `/dashboard`, `/upload`, `/review/[id]` (Split-Screen), `/export` + `/api/export` (CSV UTF-8 BOM `;`).
+  - Hito 5: `node scripts/verify.mjs` en `PASS` (`tsc`, `lint`, `test`, `build`, 0 `console.log`, todos los archivos ≤250 líneas).
 - **Bloqueos:** Ninguno.
-- **Siguiente paso:** Ejecutar **Hito 1** de `ANTIGRAVITY_RULES.md`:
-  1. Scaffolding Next.js (App Router, TS, Tailwind), SEO base en `layout.tsx`, `shadcn/ui` y dependencias (`@supabase/supabase-js`, `@supabase/ssr`, `@google/genai`, `zod`, `lucide-react`, `papaparse`).
-  2. Crear `.env.example` y `supabase/migrations/001_init.sql` (tablas + `unique(user_id, file_hash)` + RLS).
-  3. Validar con `node scripts/verify.mjs` (y revisión de RLS en `/swarm` como tarea `sec`).
+- **Siguiente paso sugerido:** Conectar credenciales reales en `.env.local` (Supabase Auth/Storage + `GEMINI_API_KEY`) o lanzar revisión de seguridad RLS/motor en `/swarm` antes de desplegar en Vercel.

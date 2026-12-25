@@ -5,4 +5,4 @@
 - [x] **Hito 2:** Hashing SHA-256 (`src/lib/files/hash.ts`), extracción IA (`src/lib/ai/extractDocument.ts`) y motor de cruce (`src/lib/reconciliation/engine.ts`) + tests unitarios (3/3 PASS, `tsc` 0 errores, `lint` OK).
 - [x] **Hito 3:** Datos de prueba / Modo Demo (`src/lib/mockData.ts`, `src/lib/demoStore.ts`, `public/demo/*.svg`) usando el motor real de cruce (`tsc` 0 errores, `lint` OK, 3/3 tests PASS).
 - [x] **Hito 4:** Interfaz de Usuario (`/dashboard`, `/upload`, `/review/[id]` Split-Screen, `/export` CSV Excel ES) y Server Actions (`tsc` 0 errores, `lint` OK, 3/3 tests PASS).
-- [ ] **Hito 5:** Verificación final (`npx tsc --noEmit`, `npm run lint`, `npm test`, `npm run build`, `node scripts/verify.mjs`, limpieza de `console.log` y actualización de `MAP.md`/`HANDOFF.md`).
+- [x] **Hito 5:** Verificación final completa (`npx tsc --noEmit` 0 errores, `npm run lint` OK, `npm test` 3/3 PASS, `npm run build` exit 0, `node scripts/verify.mjs` PASS sin avisos >250 líneas, 0 `console.log`, `MAP.md`/`HANDOFF.md` actualizados).
