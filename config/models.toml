@@ -1,0 +1,36 @@
+# Política estructurada de modelos y cuotas en Antigravity (coste cero — Google AI Pro)
+# Solo aplica a agentes de desarrollo; no usar para el runtime de la app PunteIA.
+
+[provider]
+name = "antigravity"
+plan = "google-ai-pro"
+zero_cost_only = true
+allow_api_keys = false
+allow_fast_mode = false
+allow_extra_credits = false
+
+[roles]
+reader_fast = "flash_lite"
+reader_multi = "flash"
+reader_swarm = "gemini-helium"
+builder = "gemini-helium"
+architect = "gemini-4-neon-high"
+architect_fallback = "gemini-4-carbon-high"
+validator_default = "gemini-4-neon-high"
+validator_fallback = "gemini-4-carbon-high"
+validator_final = "claude-opus-5-5-medium"
+validator_final_quota_fallback = "claude-sonnet-5-5-medium"
+
+[escalation]
+after_consecutive_fails = 2
+chain = ["gemini-helium", "gemini-4-neon-high", "gemini-4-carbon-high"]
+
+[limits]
+attempts_per_story = 4
+calls_per_hour = 12
+calls_per_day = 40
+max_opus_passes_per_story = 1
+max_swarm_message_lines = 8
+max_review_lines = 15
+max_handoff_lines = 20
+max_source_file_lines = 250

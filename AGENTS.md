@@ -18,4 +18,14 @@
   3. Motor de cruce y detección de discrepancias con estado claro (OK / Diferencia de precio / Diferencia de cantidad / Falta línea).
   4. Panel de revisión rápida para validar o marcar incidencias.
 - No inventar datos ni hardcodear credenciales o API keys (usar `.env.example`).
-- Código modular, bien tipado y fácil de escalar.
+- Código modular, bien tipado (TS estricto + Zod), KISS/YAGNI y archivos ≤250 líneas (ver `ANTIGRAVITY_RULES.md`).
+
+## Política Antigravity (coste cero — Google AI Pro)
+- En agentes de desarrollo: **solo modelos incluidos en suscripción**. Prohibido usar API keys externas, Fast mode o créditos extra. (`GEMINI_API_KEY` solo aplica al runtime de la app vía `.env.local`).
+- Antes de delegar, planificar hitos `M`/`L`/`sec` o lanzar `/swarm`, consulta la skill `.agents/skills/model-routing/SKILL.md` y los topes en `config/models.toml`.
+- Tareas `S`: ejecutar directamente sin abrir `/swarm`. Revisiones con worker limpio: avisar al usuario si hace falta escribir `/swarm`.
+
+## Flujo de trabajo y archivos de control
+- Consulta `MAP.md` (mapa del repo), `HANDOFF.md` (estado actual ≤20 líneas) y `PROJECT_SPEC.md` antes de leer el resto del código.
+- Ejecuta siempre `node scripts/verify.mjs` en verde antes de cualquier revisión por IA o cierre de hito.
+- Al cerrar cada bloque o hito grande, actualiza `HANDOFF.md` (y `MAP.md` si cambió la estructura) y avisa al usuario si conviene compactar contexto o abrir un chat nuevo.
