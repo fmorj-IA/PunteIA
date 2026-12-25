@@ -4,5 +4,5 @@
 - [x] **Hito 1:** Scaffolding Next.js 15 + TypeScript + Tailwind v4 + componentes UI + SEO base + `.env.example` + `supabase/migrations/001_init.sql` (tablas + `unique(user_id, file_hash)` + RLS) + `src/types/database.ts`. Verificado con `npx tsc --noEmit` (0 errores) y `npm run lint`.
 - [x] **Hito 2:** Hashing SHA-256 (`src/lib/files/hash.ts`), extracción IA (`src/lib/ai/extractDocument.ts`) y motor de cruce (`src/lib/reconciliation/engine.ts`) + tests unitarios (3/3 PASS, `tsc` 0 errores, `lint` OK).
 - [x] **Hito 3:** Datos de prueba / Modo Demo (`src/lib/mockData.ts`, `src/lib/demoStore.ts`, `public/demo/*.svg`) usando el motor real de cruce (`tsc` 0 errores, `lint` OK, 3/3 tests PASS).
-- [ ] **Hito 4:** Interfaz de Usuario (`/dashboard`, `/upload`, `/review/[id]` Split-Screen, `/export` CSV Excel ES) y Server Actions.
+- [x] **Hito 4:** Interfaz de Usuario (`/dashboard`, `/upload`, `/review/[id]` Split-Screen, `/export` CSV Excel ES) y Server Actions (`tsc` 0 errores, `lint` OK, 3/3 tests PASS).
 - [ ] **Hito 5:** Verificación final (`npx tsc --noEmit`, `npm run lint`, `npm test`, `npm run build`, `node scripts/verify.mjs`, limpieza de `console.log` y actualización de `MAP.md`/`HANDOFF.md`).
