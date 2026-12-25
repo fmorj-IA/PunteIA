@@ -3,9 +3,9 @@
 import * as React from "react";
 import { Download } from "lucide-react";
 import type { DocumentWithRelations } from "@/types/database";
-import { formatCurrency, formatDateES } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
+import { cn, formatCurrency, formatDateES } from "@/lib/utils";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Tabs } from "@/components/ui/tabs";
@@ -102,11 +102,17 @@ export function ExportClient({ invoices }: ExportClientProps) {
                   className="w-40"
                 />
               </div>
-              <a href={downloadUrl} download>
-                <Button disabled={filtered.length === 0}>
-                  <Download className="h-4 w-4" />
-                  Descargar CSV ({filtered.length})
-                </Button>
+              <a
+                href={filtered.length > 0 ? downloadUrl : undefined}
+                download={filtered.length > 0 ? true : undefined}
+                aria-disabled={filtered.length === 0}
+                className={cn(
+                  buttonVariants(),
+                  filtered.length === 0 && "pointer-events-none opacity-50"
+                )}
+              >
+                <Download className="h-4 w-4" />
+                Descargar CSV ({filtered.length})
               </a>
             </div>
           </div>
@@ -138,11 +144,13 @@ export function ExportClient({ invoices }: ExportClientProps) {
               <TableBody>
                 {filtered.map((doc) => (
                   <TableRow key={doc.id}>
-                    <TableCell className="font-mono text-xs font-semibold">
+                    <TableCell className="whitespace-nowrap font-mono text-xs font-semibold">
                       {doc.doc_number ?? doc.id}
                     </TableCell>
-                    <TableCell>{doc.supplier?.name ?? "—"}</TableCell>
-                    <TableCell className="font-mono text-xs">
+                    <TableCell className="whitespace-nowrap">
+                      {doc.supplier?.name ?? "—"}
+                    </TableCell>
+                    <TableCell className="whitespace-nowrap font-mono text-xs">
                       {formatDateES(doc.doc_date)}
                     </TableCell>
                     <TableCell>
@@ -162,7 +170,7 @@ export function ExportClient({ invoices }: ExportClientProps) {
                           : "Pendiente"}
                       </Badge>
                     </TableCell>
-                    <TableCell className="text-right font-mono font-semibold">
+                    <TableCell className="whitespace-nowrap text-right font-mono font-semibold">
                       {formatCurrency(doc.total_amount)}
                     </TableCell>
                   </TableRow>

@@ -14,7 +14,7 @@ import { formatCurrency, formatDateES } from "@/lib/utils";
 import { DocumentViewer } from "@/components/review/DocumentViewer";
 import { ReviewAlerts } from "@/components/review/ReviewAlerts";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import {
@@ -123,15 +123,16 @@ export function SplitReviewClient({ document: doc }: SplitReviewClientProps) {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <Link href="/dashboard">
-            <Button variant="outline" size="sm">
-              <ArrowLeft className="h-4 w-4" />
-              Volver
-            </Button>
+          <Link
+            href="/dashboard"
+            className={buttonVariants({ variant: "outline", size: "sm" })}
+          >
+            <ArrowLeft className="h-4 w-4" />
+            Volver
           </Link>
           <div>
             <div className="flex items-center gap-2">
-              <h1 className="text-xl font-bold text-slate-900">
+              <h1 className="whitespace-nowrap text-xl font-bold text-slate-900">
                 {doc.doc_number ?? doc.id}
               </h1>
               <Badge variant={badgeVariant}>{badgeLabel}</Badge>
@@ -170,11 +171,11 @@ export function SplitReviewClient({ document: doc }: SplitReviewClientProps) {
       </div>
 
       <div className="grid gap-6 lg:grid-cols-12">
-        <div className="min-h-[620px] lg:col-span-5">
+        <div className="min-w-0 lg:col-span-5 lg:min-h-[620px]">
           <DocumentViewer fileUrl={doc.file_url} title={doc.doc_number ?? doc.id} />
         </div>
 
-        <div className="space-y-4 lg:col-span-7">
+        <div className="min-w-0 space-y-4 lg:col-span-7">
           <ReviewAlerts
             alerts={doc.alerts}
             handwrittenNotes={doc.handwritten_notes}
@@ -189,20 +190,20 @@ export function SplitReviewClient({ document: doc }: SplitReviewClientProps) {
               </Button>
             </CardHeader>
             <CardContent>
-              <Table>
+              <Table className="min-w-[600px]">
                 <TableHeader>
                   <TableRow>
                     <TableHead>Concepto</TableHead>
-                    <TableHead>Albarán</TableHead>
-                    <TableHead className="w-24">Cant.</TableHead>
-                    <TableHead className="w-28">P. Unit (€)</TableHead>
-                    <TableHead className="text-right">Total</TableHead>
+                    <TableHead className="whitespace-nowrap">Albarán</TableHead>
+                    <TableHead className="w-24 whitespace-nowrap">Cant.</TableHead>
+                    <TableHead className="w-28 whitespace-nowrap">P. Unit (€)</TableHead>
+                    <TableHead className="whitespace-nowrap text-right">Total</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {lines.map((line) => (
                     <TableRow key={line.id}>
-                      <TableCell>
+                      <TableCell className="min-w-[190px]">
                         <div className="font-medium text-slate-900">{line.description}</div>
                         {line.supplier_sku ? (
                           <div className="font-mono text-[11px] text-slate-500">
@@ -210,7 +211,7 @@ export function SplitReviewClient({ document: doc }: SplitReviewClientProps) {
                           </div>
                         ) : null}
                       </TableCell>
-                      <TableCell className="font-mono text-xs text-slate-600">
+                      <TableCell className="whitespace-nowrap font-mono text-xs text-slate-600">
                         {line.referenced_albaran_number ?? "—"}
                       </TableCell>
                       <TableCell>
@@ -219,7 +220,7 @@ export function SplitReviewClient({ document: doc }: SplitReviewClientProps) {
                           step="0.01"
                           value={line.quantity}
                           onChange={(e) => updateLineField(line.id, "quantity", e.target.value)}
-                          className="h-8 font-mono text-xs"
+                          className="h-8 min-w-[74px] font-mono text-xs"
                         />
                       </TableCell>
                       <TableCell>
@@ -228,10 +229,10 @@ export function SplitReviewClient({ document: doc }: SplitReviewClientProps) {
                           step="0.01"
                           value={line.unit_price ?? 0}
                           onChange={(e) => updateLineField(line.id, "unit_price", e.target.value)}
-                          className="h-8 font-mono text-xs"
+                          className="h-8 min-w-[88px] font-mono text-xs"
                         />
                       </TableCell>
-                      <TableCell className="text-right font-mono text-xs font-semibold">
+                      <TableCell className="whitespace-nowrap text-right font-mono text-xs font-semibold">
                         {formatCurrency(line.line_total)}
                       </TableCell>
                     </TableRow>

@@ -1,7 +1,15 @@
 import { AlertTriangle, CheckCircle2 } from "lucide-react";
-import type { AlertRecord } from "@/types/database";
+import type { AlertRecord, AlertType } from "@/types/database";
 import { formatCurrency } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
+
+const ALERT_TYPE_LABELS: Record<AlertType, string> = {
+  price_hike: "Subida de precio",
+  qty_mismatch: "Discrepancia de cantidad",
+  handwritten_issue: "Incidencia manuscrita",
+  missing_albaran: "Falta albarán",
+  duplicate_doc: "Documento duplicado",
+};
 
 interface ReviewAlertsProps {
   alerts: AlertRecord[];
@@ -23,7 +31,7 @@ export function ReviewAlerts({ alerts, handwrittenNotes }: ReviewAlertsProps) {
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-red-600" />
               <div>
                 <p className="text-xs font-bold uppercase tracking-wide text-red-800">
-                  {alert.alert_type.replace("_", " ")}
+                  {ALERT_TYPE_LABELS[alert.alert_type]}
                 </p>
                 <p className="mt-0.5 text-sm text-red-900">{alert.message}</p>
               </div>

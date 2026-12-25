@@ -11,7 +11,7 @@ import {
 import { getDashboardStats, listDocuments } from "@/lib/demoStore";
 import { formatCurrency, formatDateES } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import {
   Card,
   CardContent,
@@ -67,11 +67,9 @@ export default function DashboardPage() {
             Centro de control de discrepancias de precios, cantidades y duplicados.
           </p>
         </div>
-        <Link href="/upload">
-          <Button>
-            <UploadCloud className="h-4 w-4" />
-            Subir documentos
-          </Button>
+        <Link href="/upload" className={buttonVariants()}>
+          <UploadCloud className="h-4 w-4" />
+          Subir documentos
         </Link>
       </div>
 
@@ -162,27 +160,29 @@ export default function DashboardPage() {
                     key={doc.id}
                     className={openAlerts.length > 0 ? "bg-red-50/30" : undefined}
                   >
-                    <TableCell className="font-medium">
+                    <TableCell className="whitespace-nowrap font-medium">
                       <div className="flex items-center gap-2">
-                        <FileText className="h-4 w-4 text-slate-400" />
+                        <FileText className="h-4 w-4 shrink-0 text-slate-400" />
                         <div>
                           <div className="font-mono text-xs font-semibold text-slate-900">
                             {doc.doc_number ?? doc.id}
                           </div>
                           <div className="text-[11px] uppercase text-slate-500">
-                            {doc.doc_type}
+                            {doc.doc_type === "albaran" ? "ALBARÁN" : "FACTURA"}
                           </div>
                         </div>
                       </div>
                     </TableCell>
-                    <TableCell>{doc.supplier?.name ?? "Sin proveedor"}</TableCell>
-                    <TableCell className="font-mono text-xs">
+                    <TableCell className="whitespace-nowrap">
+                      {doc.supplier?.name ?? "Sin proveedor"}
+                    </TableCell>
+                    <TableCell className="whitespace-nowrap font-mono text-xs">
                       {formatDateES(doc.doc_date)}
                     </TableCell>
-                    <TableCell className="text-right font-mono font-semibold">
+                    <TableCell className="whitespace-nowrap text-right font-mono font-semibold">
                       {formatCurrency(doc.total_amount)}
                     </TableCell>
-                    <TableCell>
+                    <TableCell className="whitespace-nowrap">
                       {openAlerts.length > 0 ? (
                         <div className="flex items-center gap-1.5 text-xs font-semibold text-red-700">
                           <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
@@ -199,14 +199,15 @@ export default function DashboardPage() {
                     </TableCell>
                     <TableCell>{statusBadge(doc.status)}</TableCell>
                     <TableCell className="text-right">
-                      <Link href={`/review/${doc.id}`}>
-                        <Button
-                          size="sm"
-                          variant={openAlerts.length > 0 ? "destructive" : "outline"}
-                        >
-                          Revisar
-                          <ArrowRight className="h-3.5 w-3.5" />
-                        </Button>
+                      <Link
+                        href={`/review/${doc.id}`}
+                        className={buttonVariants({
+                          size: "sm",
+                          variant: openAlerts.length > 0 ? "destructive" : "outline",
+                        })}
+                      >
+                        Revisar
+                        <ArrowRight className="h-3.5 w-3.5" />
                       </Link>
                     </TableCell>
                   </TableRow>

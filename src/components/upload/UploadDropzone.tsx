@@ -13,7 +13,7 @@ import {
 import { toast } from "sonner";
 import { computeFileSha256 } from "@/lib/files/hash";
 import { uploadDocumentAction } from "@/app/actions/documents";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 
 interface UploadDropzoneProps {
@@ -159,10 +159,11 @@ export function UploadDropzone({ existingHashes }: UploadDropzoneProps) {
               </p>
             </div>
           </div>
-          <Link href={`/review/${duplicateInfo.id}`}>
-            <Button size="sm" variant="outline">
-              Abrir existente
-            </Button>
+          <Link
+            href={`/review/${duplicateInfo.id}`}
+            className={buttonVariants({ size: "sm", variant: "outline" })}
+          >
+            Abrir existente
           </Link>
         </div>
       ) : null}

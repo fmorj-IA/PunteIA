@@ -44,23 +44,25 @@ export function SidebarShell({ demoMode, children }: SidebarShellProps) {
           </Link>
         </div>
 
-        <nav className="flex gap-1 overflow-x-auto p-3 md:flex-col">
+        <nav className="grid grid-cols-3 gap-1 p-2 md:flex md:flex-col md:p-3">
           {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
             const active =
               pathname === href || pathname.startsWith(`${href}/`);
+            const shortLabel = label === "Subir Documentos" ? "Subir" : label;
             return (
               <Link
                 key={href}
                 href={href}
                 className={cn(
-                  "flex items-center gap-2.5 whitespace-nowrap rounded-md px-3 py-2 text-sm font-medium transition-colors",
+                  "flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md px-2 py-2 text-xs font-medium transition-colors md:justify-start md:gap-2.5 md:px-3 md:text-sm",
                   active
                     ? "bg-slate-900 text-white"
                     : "text-slate-700 hover:bg-slate-100 hover:text-slate-900"
                 )}
               >
                 <Icon className="h-4 w-4 shrink-0" />
-                <span>{label}</span>
+                <span className="md:hidden">{shortLabel}</span>
+                <span className="hidden md:inline">{label}</span>
               </Link>
             );
           })}

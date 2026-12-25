@@ -10,51 +10,51 @@
   <text x="64" y="185" font-family="system-ui, sans-serif" font-size="14" font-weight="700" fill="#0f172a">Fecha emisión: 22/12/2026</text>
   <text x="64" y="208" font-family="system-ui, sans-serif" font-size="14" fill="#475569">Factura recapitulativa de albaranes: ALB-2026-101, ALB-2026-102</text>
 
-  <rect x="64" y="245" width="672" height="36" fill="#f1f5f9"/>
-  <text x="76" y="268" font-family="system-ui, sans-serif" font-size="12" font-weight="700" fill="#334155">SKU</text>
-  <text x="155" y="268" font-family="system-ui, sans-serif" font-size="12" font-weight="700" fill="#334155">CONCEPTO</text>
-  <text x="455" y="268" font-family="system-ui, sans-serif" font-size="12" font-weight="700" fill="#334155">ALBARÁN</text>
-  <text x="555" y="268" font-family="system-ui, sans-serif" font-size="12" font-weight="700" fill="#334155">CANT.</text>
-  <text x="615" y="268" font-family="system-ui, sans-serif" font-size="12" font-weight="700" fill="#334155">P. UNIT</text>
-  <text x="724" y="268" text-anchor="end" font-family="system-ui, sans-serif" font-size="12" font-weight="700" fill="#334155">TOTAL</text>
+  <rect x="56" y="245" width="688" height="36" fill="#f1f5f9"/>
+  <text x="66" y="268" font-family="system-ui, sans-serif" font-size="12" font-weight="700" fill="#334155">SKU</text>
+  <text x="142" y="268" font-family="system-ui, sans-serif" font-size="12" font-weight="700" fill="#334155">CONCEPTO</text>
+  <text x="415" y="268" font-family="system-ui, sans-serif" font-size="12" font-weight="700" fill="#334155">ALBARÁN</text>
+  <text x="548" y="268" text-anchor="end" font-family="system-ui, sans-serif" font-size="12" font-weight="700" fill="#334155">CANT.</text>
+  <text x="640" y="268" text-anchor="end" font-family="system-ui, sans-serif" font-size="12" font-weight="700" fill="#334155">P. UNIT</text>
+  <text x="734" y="268" text-anchor="end" font-family="system-ui, sans-serif" font-size="12" font-weight="700" fill="#334155">TOTAL</text>
 
-  <rect x="64" y="286" width="672" height="44" fill="#fef2f2"/>
-  <text x="76" y="313" font-family="monospace" font-size="13" fill="#0f172a">ACE-5L</text>
-  <text x="155" y="313" font-family="system-ui, sans-serif" font-size="13" fill="#0f172a">Aceite de Oliva Virgen Extra 5L</text>
-  <text x="455" y="313" font-family="monospace" font-size="12" fill="#475569">ALB-2026-101</text>
-  <text x="555" y="313" font-family="monospace" font-size="13" font-weight="700" fill="#dc2626">10 caja</text>
-  <text x="615" y="313" font-family="monospace" font-size="13" fill="#0f172a">28,50 €</text>
-  <text x="724" y="313" text-anchor="end" font-family="monospace" font-size="13" font-weight="700" fill="#0f172a">285,00 €</text>
+  <rect x="56" y="286" width="688" height="44" fill="#fef2f2"/>
+  <text x="66" y="313" font-family="monospace" font-size="12" fill="#0f172a">ACE-5L</text>
+  <text x="142" y="313" font-family="system-ui, sans-serif" font-size="12.5" fill="#0f172a">Aceite de Oliva Virgen Extra 5L</text>
+  <text x="415" y="313" font-family="monospace" font-size="11.5" fill="#475569">ALB-2026-101</text>
+  <text x="548" y="313" text-anchor="end" font-family="monospace" font-size="12.5" font-weight="700" fill="#dc2626">10 caja</text>
+  <text x="640" y="313" text-anchor="end" font-family="monospace" font-size="12.5" fill="#0f172a">28,50 €</text>
+  <text x="734" y="313" text-anchor="end" font-family="monospace" font-size="12.5" font-weight="700" fill="#0f172a">285,00 €</text>
 
-  <rect x="64" y="336" width="672" height="44" fill="#fffbeb"/>
-  <text x="76" y="363" font-family="monospace" font-size="13" fill="#0f172a">HAR-25K</text>
-  <text x="155" y="363" font-family="system-ui, sans-serif" font-size="13" fill="#0f172a">Harina de Fuerza Panadera 25kg</text>
-  <text x="455" y="363" font-family="monospace" font-size="12" fill="#475569">ALB-2026-101</text>
-  <text x="555" y="363" font-family="monospace" font-size="13" fill="#0f172a">6 saco</text>
-  <text x="615" y="363" font-family="monospace" font-size="13" font-weight="700" fill="#d97706">27,00 €</text>
-  <text x="724" y="363" text-anchor="end" font-family="monospace" font-size="13" font-weight="700" fill="#0f172a">162,00 €</text>
+  <rect x="56" y="336" width="688" height="44" fill="#fffbeb"/>
+  <text x="66" y="363" font-family="monospace" font-size="12" fill="#0f172a">HAR-25K</text>
+  <text x="142" y="363" font-family="system-ui, sans-serif" font-size="12.5" fill="#0f172a">Harina de Fuerza Panadera 25kg</text>
+  <text x="415" y="363" font-family="monospace" font-size="11.5" fill="#475569">ALB-2026-101</text>
+  <text x="548" y="363" text-anchor="end" font-family="monospace" font-size="12.5" fill="#0f172a">6 saco</text>
+  <text x="640" y="363" text-anchor="end" font-family="monospace" font-size="12.5" font-weight="700" fill="#d97706">27,00 €</text>
+  <text x="734" y="363" text-anchor="end" font-family="monospace" font-size="12.5" font-weight="700" fill="#0f172a">162,00 €</text>
 
-  <line x1="64" y1="386" x2="736" y2="386" stroke="#e2e8f0"/>
-  <text x="76" y="413" font-family="monospace" font-size="13" fill="#0f172a">TOM-3K</text>
-  <text x="155" y="413" font-family="system-ui, sans-serif" font-size="13" fill="#0f172a">Tomate Triturado Natural Lata 3kg</text>
-  <text x="455" y="413" font-family="monospace" font-size="12" fill="#475569">ALB-2026-102</text>
-  <text x="555" y="413" font-family="monospace" font-size="13" fill="#0f172a">20 ud</text>
-  <text x="615" y="413" font-family="monospace" font-size="13" fill="#0f172a">4,20 €</text>
-  <text x="724" y="413" text-anchor="end" font-family="monospace" font-size="13" fill="#0f172a">84,00 €</text>
+  <line x1="56" y1="386" x2="744" y2="386" stroke="#e2e8f0"/>
+  <text x="66" y="413" font-family="monospace" font-size="12" fill="#0f172a">TOM-3K</text>
+  <text x="142" y="413" font-family="system-ui, sans-serif" font-size="12.5" fill="#0f172a">Tomate Triturado Natural Lata 3kg</text>
+  <text x="415" y="413" font-family="monospace" font-size="11.5" fill="#475569">ALB-2026-102</text>
+  <text x="548" y="413" text-anchor="end" font-family="monospace" font-size="12.5" fill="#0f172a">20 ud</text>
+  <text x="640" y="413" text-anchor="end" font-family="monospace" font-size="12.5" fill="#0f172a">4,20 €</text>
+  <text x="734" y="413" text-anchor="end" font-family="monospace" font-size="12.5" fill="#0f172a">84,00 €</text>
 
-  <line x1="64" y1="432" x2="736" y2="432" stroke="#e2e8f0"/>
-  <text x="76" y="459" font-family="monospace" font-size="13" fill="#0f172a">LEC-6U</text>
-  <text x="155" y="459" font-family="system-ui, sans-serif" font-size="13" fill="#0f172a">Leche Entera UHT Pack 6x1L</text>
-  <text x="455" y="459" font-family="monospace" font-size="12" fill="#475569">ALB-2026-102</text>
-  <text x="555" y="459" font-family="monospace" font-size="13" fill="#0f172a">10 caja</text>
-  <text x="615" y="459" font-family="monospace" font-size="13" fill="#0f172a">5,80 €</text>
-  <text x="724" y="459" text-anchor="end" font-family="monospace" font-size="13" fill="#0f172a">58,00 €</text>
+  <line x1="56" y1="432" x2="744" y2="432" stroke="#e2e8f0"/>
+  <text x="66" y="459" font-family="monospace" font-size="12" fill="#0f172a">LEC-6U</text>
+  <text x="142" y="459" font-family="system-ui, sans-serif" font-size="12.5" fill="#0f172a">Leche Entera UHT Pack 6x1L</text>
+  <text x="415" y="459" font-family="monospace" font-size="11.5" fill="#475569">ALB-2026-102</text>
+  <text x="548" y="459" text-anchor="end" font-family="monospace" font-size="12.5" fill="#0f172a">10 caja</text>
+  <text x="640" y="459" text-anchor="end" font-family="monospace" font-size="12.5" fill="#0f172a">5,80 €</text>
+  <text x="734" y="459" text-anchor="end" font-family="monospace" font-size="12.5" fill="#0f172a">58,00 €</text>
 
-  <rect x="460" y="520" width="276" height="80" rx="6" fill="#f8fafc" stroke="#cbd5e1"/>
+  <rect x="460" y="520" width="284" height="80" rx="6" fill="#f8fafc" stroke="#cbd5e1"/>
   <text x="480" y="552" font-family="system-ui, sans-serif" font-size="14" fill="#475569">BASE IMPONIBLE</text>
-  <text x="716" y="552" text-anchor="end" font-family="monospace" font-size="15" font-weight="700" fill="#0f172a">589,00 €</text>
+  <text x="724" y="552" text-anchor="end" font-family="monospace" font-size="15" font-weight="700" fill="#0f172a">589,00 €</text>
   <text x="480" y="584" font-family="system-ui, sans-serif" font-size="16" font-weight="700" fill="#0f172a">TOTAL FACTURA</text>
-  <text x="716" y="584" text-anchor="end" font-family="monospace" font-size="18" font-weight="700" fill="#0f172a">589,00 €</text>
+  <text x="724" y="584" text-anchor="end" font-family="monospace" font-size="18" font-weight="700" fill="#0f172a">589,00 €</text>
 
   <text x="64" y="990" font-family="system-ui, sans-serif" font-size="12" fill="#94a3b8">Documento de demostración generado para PunteIA (Modo Demo)</text>
 </svg>
