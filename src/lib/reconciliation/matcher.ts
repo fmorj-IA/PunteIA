@@ -64,11 +64,10 @@ export function matchCandidateAlbaranes(
   );
 
   if (referencedDocNums.size > 0) {
-    // Incluye albaranes ya facturados para que engine.ts pueda emitir albaran_already_billed
-    const byRef = sameSupplier.filter((a) =>
+    // Incluye albaranes ya facturados para albaran_already_billed y no cae a ventana de fechas si faltan
+    return sameSupplier.filter((a) =>
       referencedDocNums.has(normalizeDocNumber(a.document.doc_number))
     );
-    if (byRef.length > 0) return byRef;
   }
 
   return sameSupplier.filter((a) => {

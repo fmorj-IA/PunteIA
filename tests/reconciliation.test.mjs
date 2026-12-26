@@ -391,3 +391,32 @@ test("no cruza contra otro albarán si referenced_albaran_number apunta a un alb
   assert.equal(unmatched.length, 1);
   assert.equal(unmatched[0].financial_impact, 125);
 });
+
+test("si todas las referencias de albarán faltan no cae al fallback por ventana de fechas", () => {
+  const unrelatedAlb = {
+    document: mkDoc({
+      id: "alb-unrelated",
+      doc_type: "albaran",
+      doc_number: "ALB-777",
+      doc_date: "2026-12-19",
+      total_amount: 125,
+    }),
+    lines: [mkLine({ id: "au-777", document_id: "alb-unrelated", quantity: 5, line_total: 125 })],
+  };
+  const invoice = {
+    document: mkDoc({ id: "fac-only-miss", doc_number: "FAC-999", doc_date: "2026-12-20", total_amount: 125 }),
+    lines: [
+      mkLine({ id: "fm-only", document_id: "fac-only-miss", quantity: 5, line_total: 125, referenced_albaran_number: "ALB-999" }),
+    ],
+  };
+
+  const result = reconcileInvoice({
+    invoice,
+    existingDocuments: [unrelatedAlb.document],
+    candidateAlbaranes: [unrelatedAlb],
+    historicalPrices: [],
+  });
+
+  assert.deepEqual(result.matchedAlbaranIds, []);
+  assert.ok(result.alerts.some((a) => a.alert_type === "missing_albaran"));
+});
