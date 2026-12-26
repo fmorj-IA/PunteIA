@@ -40,7 +40,11 @@ export const en: Dictionary = {
     handwritten_issue: "Handwritten note",
     missing_albaran: "Missing delivery note",
     duplicate_doc: "Duplicate document",
+    duplicate_doc_modified: "Modified duplicate",
     math_mismatch: "Arithmetic / OCR mismatch",
+    unmatched_line: "Unmatched line",
+    unit_mismatch: "Unit mismatch",
+    albaran_already_billed: "Delivery note already billed",
   },
   dashboard: {
     h1: "Stop reconciling delivery notes and invoices by hand.",

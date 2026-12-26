@@ -38,7 +38,11 @@ export const es = {
     handwritten_issue: "Incidencia manuscrita",
     missing_albaran: "Falta albarán",
     duplicate_doc: "Documento duplicado",
+    duplicate_doc_modified: "Duplicado modificado",
     math_mismatch: "Descuadre aritmético / OCR",
+    unmatched_line: "Línea sin albarán",
+    unit_mismatch: "Unidad distinta",
+    albaran_already_billed: "Albarán ya facturado",
   },
   dashboard: {
     h1: "Deja de puntear albaranes y facturas a mano.",

@@ -6,8 +6,9 @@ create table if not exists public.suppliers (
   id uuid primary key default gen_random_uuid(),
   user_id uuid references auth.users(id) on delete cascade not null,
   name text not null,
-  tax_id text, -- NIF/CIF
-  created_at timestamptz default now() not null
+  tax_id text, -- NIF/CIF/NIE/VAT UE
+  created_at timestamptz default now() not null,
+  unique (id, user_id)
 );
 
 create index if not exists idx_suppliers_user_id on public.suppliers(user_id);
@@ -16,22 +17,28 @@ create index if not exists idx_suppliers_user_id on public.suppliers(user_id);
 create table if not exists public.documents (
   id uuid primary key default gen_random_uuid(),
   user_id uuid references auth.users(id) on delete cascade not null,
-  supplier_id uuid references public.suppliers(id) on delete set null,
+  supplier_id uuid,
   doc_type text check (doc_type in ('albaran', 'factura')) not null,
   doc_number text,
   doc_date date,
   total_amount numeric(12,2),
+  is_credit_note boolean default false not null,
+  matched_invoice_id uuid,
   file_url text not null,
   file_hash text not null, -- SHA-256 del archivo (deduplicación pre-IA)
   status text check (status in ('processing', 'needs_review', 'approved', 'disputed')) default 'processing' not null,
   raw_ai_json jsonb, -- Respaldo de la extracción original
   handwritten_notes text, -- Resumen de anotaciones a mano detectadas
   created_at timestamptz default now() not null,
-  unique(user_id, file_hash)
+  unique (user_id, file_hash),
+  unique (id, user_id),
+  foreign key (supplier_id, user_id) references public.suppliers(id, user_id) on delete set null (supplier_id),
+  foreign key (matched_invoice_id, user_id) references public.documents(id, user_id) on delete set null (matched_invoice_id)
 );
 
 create index if not exists idx_documents_user_id on public.documents(user_id);
 create index if not exists idx_documents_supplier_id on public.documents(supplier_id);
+create index if not exists idx_documents_matched_invoice_id on public.documents(matched_invoice_id);
 create index if not exists idx_documents_status on public.documents(status);
 
 -- 3. Líneas de Documento
@@ -53,14 +60,29 @@ create index if not exists idx_document_lines_document_id on public.document_lin
 create table if not exists public.alerts (
   id uuid primary key default gen_random_uuid(),
   user_id uuid references auth.users(id) on delete cascade not null,
-  invoice_id uuid references public.documents(id) on delete cascade not null,
-  albaran_id uuid references public.documents(id) on delete set null,
-  alert_type text check (alert_type in ('price_hike', 'qty_mismatch', 'handwritten_issue', 'missing_albaran', 'duplicate_doc', 'math_mismatch')) not null,
+  invoice_id uuid not null,
+  albaran_id uuid,
+  alert_type text check (
+    alert_type in (
+      'price_hike',
+      'qty_mismatch',
+      'handwritten_issue',
+      'missing_albaran',
+      'duplicate_doc',
+      'duplicate_doc_modified',
+      'math_mismatch',
+      'unmatched_line',
+      'unit_mismatch',
+      'albaran_already_billed'
+    )
+  ) not null,
   severity text check (severity in ('high', 'medium', 'low')) default 'high' not null,
   message text not null,
   financial_impact numeric(12,2), -- Dinero en juego (€)
   resolved boolean default false not null,
-  created_at timestamptz default now() not null
+  created_at timestamptz default now() not null,
+  foreign key (invoice_id, user_id) references public.documents(id, user_id) on delete cascade,
+  foreign key (albaran_id, user_id) references public.documents(id, user_id) on delete set null (albaran_id)
 );
 
 create index if not exists idx_alerts_user_id on public.alerts(user_id);
