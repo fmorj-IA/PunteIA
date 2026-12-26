@@ -366,3 +366,28 @@ test("detecta albaran_already_billed en referencia explícita y excluye consumid
   assert.deepEqual(fallbackRes.matchedAlbaranIds, []);
   assert.ok(fallbackRes.alerts.some((a) => a.alert_type === "missing_albaran"));
 });
+
+test("no cruza contra otro albarán si referenced_albaran_number apunta a un albarán ausente", () => {
+  const alb101 = {
+    document: mkDoc({ id: "alb-101", doc_type: "albaran", doc_number: "ALB-101", total_amount: 125 }),
+    lines: [mkLine({ id: "a101", document_id: "alb-101", quantity: 5, line_total: 125 })],
+  };
+  const invoice = {
+    document: mkDoc({ id: "fac-miss", doc_number: "FAC-MISS", total_amount: 250 }),
+    lines: [
+      mkLine({ id: "fm1", document_id: "fac-miss", quantity: 5, line_total: 125, referenced_albaran_number: "ALB-101" }),
+      mkLine({ id: "fm2", document_id: "fac-miss", quantity: 5, line_total: 125, referenced_albaran_number: "ALB-999" }),
+    ],
+  };
+
+  const result = reconcileInvoice({
+    invoice,
+    existingDocuments: [alb101.document],
+    candidateAlbaranes: [alb101],
+    historicalPrices: [],
+  });
+
+  const unmatched = result.alerts.filter((a) => a.alert_type === "unmatched_line");
+  assert.equal(unmatched.length, 1);
+  assert.equal(unmatched[0].financial_impact, 125);
+});

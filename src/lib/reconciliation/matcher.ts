@@ -156,12 +156,18 @@ export function compareInvoiceLinesAgainstAlbaranes(
     }
   >();
 
+  const emptyBucket: AlbaranBucket = { bySku: new Map(), byDesc: new Map() };
+
   for (const invLine of invoice.lines) {
     const refNorm = normalizeDocNumber(invLine.referenced_albaran_number);
     const refAlb = refNorm ? albaranByNormNum.get(refNorm) : undefined;
-    const scopeKey = refAlb ? `alb:${refNorm}` : "pool:all";
+    const scopeKey = refAlb
+      ? `alb:${refNorm}`
+      : refNorm
+      ? `missing:${refNorm}`
+      : "pool:all";
 
-    let bucket = combinedBucket;
+    let bucket = refNorm && !refAlb ? emptyBucket : combinedBucket;
     if (refAlb) {
       let cached = scopedBuckets.get(scopeKey);
       if (!cached) {
