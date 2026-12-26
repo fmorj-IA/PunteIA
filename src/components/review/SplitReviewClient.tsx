@@ -1,19 +1,11 @@
 "use client";
 
 import * as React from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
-import {
-  ArrowLeft,
-  CheckCircle2,
-  Copy,
-  Mail,
-  MessageCircle,
-  ShieldAlert,
-} from "lucide-react";
 import { toast } from "sonner";
 import type { DocumentLine, DocumentWithRelations } from "@/types/database";
 import type { HistoricalPriceEntry } from "@/lib/reconciliation/engine";
+import { computeExpectedLineTotal } from "@/lib/reconciliation/fiscal";
 import { computeLineDiagnostics } from "@/lib/reconciliation/lineDiagnostics";
 import {
   saveDocumentLinesAction,
@@ -23,9 +15,8 @@ import { useI18n } from "@/lib/i18n/context";
 import { formatCurrency, formatDate } from "@/lib/utils";
 import { DocumentViewer, type ViewerSource } from "@/components/review/DocumentViewer";
 import { ReviewAlerts } from "@/components/review/ReviewAlerts";
+import { ReviewHeader } from "@/components/review/ReviewHeader";
 import { ReviewLinesTable } from "@/components/review/ReviewLinesTable";
-import { Badge } from "@/components/ui/badge";
-import { Button, buttonVariants } from "@/components/ui/button";
 
 interface SplitReviewClientProps {
   document: DocumentWithRelations;
@@ -41,11 +32,15 @@ export function SplitReviewClient({
   const router = useRouter();
   const { locale, t } = useI18n();
   const [lines, setLines] = React.useState<DocumentLine[]>(doc.lines);
+  const [headerTotal, setHeaderTotal] = React.useState<number | null>(doc.total_amount);
   const [busy, setBusy] = React.useState(false);
 
-  React.useEffect(() => setLines(doc.lines), [doc.lines]);
+  React.useEffect(() => {
+    setLines(doc.lines);
+    setHeaderTotal(doc.total_amount);
+  }, [doc.lines, doc.total_amount]);
 
-  const totalAmount = lines.reduce((sum, l) => sum + (l.line_total ?? 0), 0);
+  const linesSum = Math.round(lines.reduce((sum, l) => sum + (l.line_total ?? 0), 0) * 100) / 100;
 
   const diagnostics = React.useMemo(
     () =>
@@ -86,6 +81,15 @@ export function SplitReviewClient({
     ].join("\n");
   }
 
+  function handleHeaderTotalChange(rawValue: string) {
+    if (!rawValue.trim()) {
+      setHeaderTotal(null);
+      return;
+    }
+    const parsed = Number(rawValue.replace(",", "."));
+    if (!Number.isNaN(parsed)) setHeaderTotal(parsed);
+  }
+
   function updateLineField(lineId: string, field: "quantity" | "unit_price", rawValue: string) {
     const parsed = Number(rawValue.replace(",", "."));
     if (Number.isNaN(parsed)) return;
@@ -93,20 +97,51 @@ export function SplitReviewClient({
       prev.map((l) => {
         if (l.id !== lineId) return l;
         const nextQty = field === "quantity" ? parsed : l.quantity;
-        const nextPrice = field === "unit_price" ? parsed : (l.unit_price ?? 0);
+        const nextPrice = field === "unit_price" ? parsed : l.unit_price;
         return {
           ...l,
           quantity: nextQty,
-          unit_price: field === "unit_price" ? parsed : l.unit_price,
-          line_total: Math.round(nextQty * nextPrice * 100) / 100,
+          unit_price: nextPrice,
+          line_total:
+            computeExpectedLineTotal({
+              quantity: nextQty,
+              unit_price: nextPrice,
+              discount_pct: l.discount_pct,
+            }) ?? l.line_total,
         };
       })
     );
   }
 
+  function updateLineText(lineId: string, field: "description" | "unit", value: string) {
+    setLines((prev) => prev.map((l) => (l.id === lineId ? { ...l, [field]: value } : l)));
+  }
+
+  function addLine() {
+    setLines((prev) => [
+      ...prev,
+      {
+        id: `line-new-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+        document_id: doc.id,
+        supplier_sku: null,
+        description: "",
+        quantity: 1,
+        unit: "ud",
+        unit_price: 0,
+        discount_pct: null,
+        line_total: 0,
+        referenced_albaran_number: null,
+      },
+    ]);
+  }
+
+  function removeLine(lineId: string) {
+    setLines((prev) => prev.filter((l) => l.id !== lineId));
+  }
+
   async function handleSaveLines() {
     setBusy(true);
-    const res = await saveDocumentLinesAction(doc.id, lines);
+    const res = await saveDocumentLinesAction(doc.id, lines, headerTotal);
     setBusy(false);
     if (res.ok) {
       toast.success(t.review.toastLinesSaved);
@@ -118,7 +153,12 @@ export function SplitReviewClient({
 
   async function handleStatus(status: "approved" | "disputed") {
     setBusy(true);
-    await saveDocumentLinesAction(doc.id, lines);
+    const saveRes = await saveDocumentLinesAction(doc.id, lines, headerTotal);
+    if (!saveRes.ok) {
+      setBusy(false);
+      toast.error(saveRes.error ?? t.review.toastSaveError);
+      return;
+    }
     const res = await updateDocumentStatusAction(doc.id, status);
     setBusy(false);
     if (res.ok) {
@@ -143,66 +183,19 @@ export function SplitReviewClient({
   const whatsappHref = `https://wa.me/?text=${encodeURIComponent(claimText)}`;
   const mailtoHref = `mailto:?subject=${encodeURIComponent(claimSubject)}&body=${encodeURIComponent(claimText)}`;
 
-  const statusMeta = {
-    approved: { variant: "success" as const, label: t.status.approved },
-    disputed: { variant: "destructive" as const, label: t.status.disputed },
-    needs_review: { variant: "warning" as const, label: t.status.needs_review },
-    processing: { variant: "secondary" as const, label: t.status.processing },
-  }[doc.status];
-
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex min-w-0 items-start gap-3 sm:items-center">
-          <Link href="/dashboard" className={buttonVariants({ variant: "outline", size: "sm" })}>
-            <ArrowLeft className="h-4 w-4" />
-            {t.review.back}
-          </Link>
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="whitespace-nowrap text-xl font-bold text-slate-900 dark:text-white">
-                {doc.doc_number ?? doc.id}
-              </h1>
-              <Badge variant={statusMeta.variant}>{statusMeta.label}</Badge>
-            </div>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              {doc.supplier?.name ?? t.review.supplierFallback} · {formatDate(doc.doc_date, locale)} ·{" "}
-              {t.review.totalLabel}:{" "}
-              <strong className="text-slate-900 dark:text-white">
-                {formatCurrency(totalAmount, locale)}
-              </strong>
-            </p>
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <Button variant="outline" size="sm" onClick={handleCopyClaim}>
-            <Copy className="h-4 w-4" />
-            {t.review.copyClaim}
-          </Button>
-          <a
-            href={whatsappHref}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={buttonVariants({ variant: "outline", size: "sm" })}
-          >
-            <MessageCircle className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-            {t.review.whatsappClaim}
-          </a>
-          <a href={mailtoHref} className={buttonVariants({ variant: "outline", size: "sm" })}>
-            <Mail className="h-4 w-4" />
-            {t.review.emailClaim}
-          </a>
-          <Button variant="destructive" size="sm" disabled={busy} onClick={() => handleStatus("disputed")}>
-            <ShieldAlert className="h-4 w-4" />
-            {t.review.disputeBtn}
-          </Button>
-          <Button variant="success" size="sm" disabled={busy} onClick={() => handleStatus("approved")}>
-            <CheckCircle2 className="h-4 w-4" />
-            {t.review.approveBtn}
-          </Button>
-        </div>
-      </div>
+      <ReviewHeader
+        document={doc}
+        headerTotal={headerTotal}
+        linesSum={linesSum}
+        busy={busy}
+        whatsappHref={whatsappHref}
+        mailtoHref={mailtoHref}
+        onHeaderTotalChange={handleHeaderTotalChange}
+        onCopyClaim={handleCopyClaim}
+        onStatus={handleStatus}
+      />
 
       <div className="grid gap-6 lg:grid-cols-12">
         <div className="min-w-0 lg:col-span-5 lg:min-h-[640px]">
@@ -213,9 +206,12 @@ export function SplitReviewClient({
           <ReviewLinesTable
             lines={lines}
             diagnostics={diagnostics}
-            documentTotal={doc.total_amount}
+            documentTotal={headerTotal}
             busy={busy}
             onUpdateField={updateLineField}
+            onUpdateText={updateLineText}
+            onAddLine={addLine}
+            onRemoveLine={removeLine}
             onSave={handleSaveLines}
           />
         </div>

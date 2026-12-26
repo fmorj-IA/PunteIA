@@ -1,10 +1,10 @@
 "use client";
 
 import * as React from "react";
-import { RotateCcw, ZoomIn, ZoomOut } from "lucide-react";
+import { ExternalLink, RotateCcw, ZoomIn, ZoomOut } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 
 export interface ViewerSource {
   id: string;
@@ -68,38 +68,50 @@ export function DocumentViewer({ sources }: DocumentViewerProps) {
         <span className="min-w-0 truncate text-xs font-semibold text-slate-700 dark:text-slate-200">
           {t.review.viewerOriginal}: {active.label}
         </span>
-        <div className="flex shrink-0 items-center gap-1">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => setZoom((z) => Math.max(60, z - 20))}
-            aria-label={t.review.zoomOut}
+        {isPdf ? (
+          <a
+            href={active.fileUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={buttonVariants({ variant: "outline", size: "sm" })}
           >
-            <ZoomOut className="h-3.5 w-3.5" />
-          </Button>
-          <span className="w-11 text-center font-mono text-xs text-slate-700 dark:text-slate-300">
-            {zoom}%
-          </span>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => setZoom((z) => Math.min(200, z + 20))}
-            aria-label={t.review.zoomIn}
-          >
-            <ZoomIn className="h-3.5 w-3.5" />
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={() => setZoom(100)}
-            aria-label={t.review.zoomReset}
-          >
-            <RotateCcw className="h-3.5 w-3.5" />
-          </Button>
-        </div>
+            <ExternalLink className="h-3.5 w-3.5" />
+            {t.review.openPdf}
+          </a>
+        ) : (
+          <div className="flex shrink-0 items-center gap-1">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setZoom((z) => Math.max(60, z - 20))}
+              aria-label={t.review.zoomOut}
+            >
+              <ZoomOut className="h-3.5 w-3.5" />
+            </Button>
+            <span className="w-11 text-center font-mono text-xs text-slate-700 dark:text-slate-300">
+              {zoom}%
+            </span>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setZoom((z) => Math.min(200, z + 20))}
+              aria-label={t.review.zoomIn}
+            >
+              <ZoomIn className="h-3.5 w-3.5" />
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => setZoom(100)}
+              aria-label={t.review.zoomReset}
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+            </Button>
+          </div>
+        )}
       </div>
 
       <div className="flex-1 overflow-auto p-3 sm:p-4">

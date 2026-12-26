@@ -4,6 +4,7 @@ import * as React from "react";
 import { Download } from "lucide-react";
 import type { DocumentWithRelations } from "@/types/database";
 import { useI18n } from "@/lib/i18n/context";
+import { getCurrentMonthDateRange } from "@/lib/files/csv";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { cn, formatCurrency, formatDate } from "@/lib/utils";
@@ -25,9 +26,10 @@ interface ExportClientProps {
 
 export function ExportClient({ invoices }: ExportClientProps) {
   const { locale, t } = useI18n();
+  const defaultRange = React.useMemo(() => getCurrentMonthDateRange(), []);
   const [status, setStatus] = React.useState("approved");
-  const [fromDate, setFromDate] = React.useState("2026-12-01");
-  const [toDate, setToDate] = React.useState("2026-12-31");
+  const [fromDate, setFromDate] = React.useState(defaultRange.from);
+  const [toDate, setToDate] = React.useState(defaultRange.to);
 
   const filtered = invoices.filter((doc) => {
     if (status !== "all" && doc.status !== status) return false;

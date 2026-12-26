@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import Papa from "papaparse";
 import { listDocuments } from "@/lib/demoStore";
+import { sanitizeCsvCell } from "@/lib/files/csv";
 import { normalizeLocale } from "@/lib/i18n";
 
 export const dynamic = "force-dynamic";
@@ -23,21 +24,21 @@ export async function GET(request: NextRequest) {
   const rows = docs.map((doc) =>
     lang === "en"
       ? {
-          Invoice_Number: doc.doc_number ?? doc.id,
+          Invoice_Number: sanitizeCsvCell(doc.doc_number ?? doc.id),
           Date: doc.doc_date ?? "",
-          Supplier: doc.supplier?.name ?? "",
-          Tax_ID: doc.supplier?.tax_id ?? "",
-          Status: doc.status,
+          Supplier: sanitizeCsvCell(doc.supplier?.name ?? ""),
+          Tax_ID: sanitizeCsvCell(doc.supplier?.tax_id ?? ""),
+          Status: sanitizeCsvCell(doc.status),
           Lines: doc.lines.length,
           Open_Alerts: doc.alerts.filter((a) => !a.resolved).length,
           Total_Amount_EUR: (doc.total_amount ?? 0).toFixed(2),
         }
       : {
-          Numero_Factura: doc.doc_number ?? doc.id,
+          Numero_Factura: sanitizeCsvCell(doc.doc_number ?? doc.id),
           Fecha: doc.doc_date ?? "",
-          Proveedor: doc.supplier?.name ?? "",
-          NIF_CIF: doc.supplier?.tax_id ?? "",
-          Estado: doc.status,
+          Proveedor: sanitizeCsvCell(doc.supplier?.name ?? ""),
+          NIF_CIF: sanitizeCsvCell(doc.supplier?.tax_id ?? ""),
+          Estado: sanitizeCsvCell(doc.status),
           Lineas: doc.lines.length,
           Alertas_Abiertas: doc.alerts.filter((a) => !a.resolved).length,
           Importe_Total_EUR: (doc.total_amount ?? 0).toFixed(2).replace(".", ","),
