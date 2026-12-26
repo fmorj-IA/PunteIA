@@ -1,11 +1,12 @@
 # HANDOFF.md — Estado y Relevo (PunteIA)
 
-- **Fecha:** 2026-12-25
-- **Fase:** MVP v1.1 optimizado (Dark Mode nativo + i18n ES/EN + mejoras de cruce y UX en verde).
+- **Fecha:** 2026-12-26
+- **Fase:** Plan 1 (`B0 + Hito 0` y hardening de integridad) completado y en verde.
 - **Hecho:**
-  - Hitos 1–5 completados y verificados con `node scripts/verify.mjs` (`PASS`, todos los archivos ≤250 líneas).
-  - **Modo Oscuro sin FOUC:** `color-scheme: light dark`, `light-dark()` y selector Sistema / Claro / Oscuro.
-  - **Bilingüe ES / EN completo:** diccionarios tipados (`src/lib/i18n/`), cookie SSR + cambio instantáneo en UI, reclamaciones y CSV.
-  - **Mejoras de alto valor:** verificación aritmética anti-error manuscrito/OCR (`math_mismatch`), autofix 1-clic por línea, pestañas Factura/Albaranes en el visor Split-Screen, botones directos WhatsApp/Email, 4º KPI (*Ahorro detectado*), buscador/filtros en Dashboard y subida por lotes + botón cámara móvil.
+  - **Esquema fiscal y SQL:** `src/types/database.ts`, `fiscal.ts` (céntimos, multi-IVA/RE/IRPF/promo `0 €`, normalizadores NIF/doc/unidad) y `001_init.sql` (FKs compuestas multi-tenant PG15+, `matched_invoice_id`, `is_credit_note`, 10 tipos de alerta).
+  - **Adaptador IA + CLI `B0`:** `extractDocument.ts` soporta Vertex AI UE (`models.generateContent` + `ThinkingLevel.LOW`) y Gemini API (`interactions.create` + `store: false` + `thinking_level: "low"`), reintento único `gemini-4-neon` y `scripts/benchmark.mjs` con umbrales Go/No-Go.
+  - **Motor e integridad:** `matcher.ts` + `engine.ts` corrigen recapitulativas N:M, fallback SKU→desc, referencias ausentes, `unmatched_line`, `unit_mismatch`, `duplicate_doc_modified`, rectificativas y `albaran_already_billed`; sin fallback silencioso a demo ni sobrescritura de `total_amount`.
+  - **UI y exportación:** `ReviewHeader.tsx` (total legal editable), añadir/borrar/editar líneas, guard `saveRes.ok` al aprobar/reclamar, ocultar zoom PDF roto, badge honesto en `SidebarShell`, fechas dinámicas y `sanitizeCsvCell`.
+- **Verificación:** `node scripts/verify.mjs` (`PASS`, 0 avisos `>250 líneas`, 6 suites de test en verde) + `--dry-run` OK.
 - **Bloqueos:** Ninguno.
-- **Siguiente paso:** Conectar Supabase Auth/Storage + `GEMINI_API_KEY` reales o diseñar la capa específica de teléfono (PWA / captura guiada en muelle).
+- **Siguiente paso:** Ejecutar `npm run benchmark -- <carpeta-docs-reales> --out /tmp/b0-report.json` sobre 25–30 PDFs/fotos reales antes de iniciar Plan 2 (Hito C: Supabase UE Auth/Storage/RLS).
