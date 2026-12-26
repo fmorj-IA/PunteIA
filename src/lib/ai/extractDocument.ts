@@ -1,111 +1,244 @@
-import { GoogleGenAI } from "@google/genai";
+import { GoogleGenAI, ThinkingLevel } from "@google/genai";
 import {
   ExtractedDocumentSchema,
   type ExtractedDocument,
-} from "@/types/database";
-import { isGeminiConfigured } from "@/lib/supabase/client";
+} from "../../types/database.ts";
+import { validateFiscalMath } from "../reconciliation/fiscal.ts";
+import {
+  EXTRACTION_JSON_SCHEMA,
+  EXTRACTION_SYSTEM_PROMPT,
+  EXTRACTION_USER_PROMPT,
+} from "./extractionSchema.ts";
 
-// gemini-helium sustituye al modelo legacy gemini-2.5-flash en @google/genai >= 3.8
-const DEFAULT_EXTRACTION_MODEL = "gemini-helium";
+// gemini-helium sustituye a los modelos legacy gemini-2.5-* en @google/genai >= 3.8
+export const DEFAULT_EXTRACTION_MODEL = "gemini-helium";
+export const DEFAULT_FALLBACK_MODEL = "gemini-4-neon";
 
-const EXTRACTION_JSON_SCHEMA = {
-  type: "object",
-  additionalProperties: false,
-  required: [
-    "doc_type",
-    "supplier_name",
-    "supplier_tax_id",
-    "doc_number",
-    "doc_date",
-    "total_amount",
-    "has_handwritten_notes",
-    "handwritten_notes_summary",
-    "lines",
-  ],
-  properties: {
-    doc_type: { type: "string", enum: ["albaran", "factura"] },
-    supplier_name: { type: "string" },
-    supplier_tax_id: { type: ["string", "null"] },
-    doc_number: { type: "string" },
-    doc_date: { type: "string", description: "YYYY-MM-DD" },
-    total_amount: { type: "number" },
-    has_handwritten_notes: { type: "boolean" },
-    handwritten_notes_summary: { type: ["string", "null"] },
-    lines: {
-      type: "array",
-      items: {
-        type: "object",
-        additionalProperties: false,
-        required: [
-          "supplier_sku",
-          "description",
-          "quantity",
-          "unit",
-          "unit_price",
-          "line_total",
-          "referenced_albaran_number",
-        ],
-        properties: {
-          supplier_sku: { type: ["string", "null"] },
-          description: { type: "string" },
-          quantity: { type: "number" },
-          unit: { type: "string" },
-          unit_price: { type: ["number", "null"] },
-          line_total: { type: ["number", "null"] },
-          referenced_albaran_number: { type: ["string", "null"] },
-        },
-      },
-    },
-  },
-} as const;
-
-const SYSTEM_PROMPT =
-  "Extrae datos exactos de este albarán o factura española. " +
-  "Detecta tachones o anotaciones manuscritas (faltas, roturas, cantidades corregidas). " +
-  "Usa formato YYYY-MM-DD para doc_date y números decimales con punto. " +
-  "Si una línea de factura referencia un número de albarán, inclúyelo en referenced_albaran_number.";
+export interface AiRuntimeConfig {
+  configured: boolean;
+  provider: "vertex" | "gemini-api" | "none";
+  model: string;
+  fallbackModel: string;
+  project?: string;
+  location?: string;
+  apiKey?: string;
+}
 
 export interface ExtractDocumentInput {
   base64Data: string;
   mimeType: string;
 }
 
-export async function extractDocumentWithAI(
-  input: ExtractDocumentInput
-): Promise<ExtractedDocument> {
-  if (!isGeminiConfigured()) {
-    throw new Error(
-      "GEMINI_API_KEY no configurada. Activa el Modo Demo o define la clave en .env.local."
-    );
+interface GenAiLikeClient {
+  interactions: {
+    create: (params: Record<string, unknown>) => Promise<{ output_text?: string | null }>;
+  };
+  models: {
+    generateContent: (params: Record<string, unknown>) => Promise<{ text?: string | null }>;
+  };
+}
+
+export interface ExtractDocumentOptions {
+  env?: NodeJS.ProcessEnv;
+  model?: string;
+  allowFallbackRetry?: boolean;
+  clientFactory?: (cfg: AiRuntimeConfig) => GenAiLikeClient;
+}
+
+export interface ExtractionDetailedResult {
+  extracted: ExtractedDocument;
+  modelUsed: string;
+  provider: "vertex" | "gemini-api";
+  retried: boolean;
+  mathBalanced: boolean;
+  latencyMs: number;
+}
+
+export function getAiRuntimeConfig(
+  env: NodeJS.ProcessEnv = process.env
+): AiRuntimeConfig {
+  const model = env.GEMINI_EXTRACTION_MODEL?.trim() || DEFAULT_EXTRACTION_MODEL;
+  const fallbackModel =
+    env.GEMINI_FALLBACK_MODEL?.trim() || DEFAULT_FALLBACK_MODEL;
+
+  const useVertex = env.GOOGLE_GENAI_USE_VERTEXAI?.trim().toLowerCase() === "true";
+  const project = env.GOOGLE_CLOUD_PROJECT?.trim();
+  if (useVertex && project && !project.includes("tu-proyecto")) {
+    return {
+      configured: true,
+      provider: "vertex",
+      project,
+      location: env.GOOGLE_CLOUD_LOCATION?.trim() || "europe-west1",
+      model,
+      fallbackModel,
+    };
   }
 
-  const client = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
-  const model = process.env.GEMINI_EXTRACTION_MODEL || DEFAULT_EXTRACTION_MODEL;
-  const isPdf = input.mimeType === "application/pdf";
+  const apiKey = env.GEMINI_API_KEY?.trim();
+  if (apiKey && !apiKey.includes("tu-gemini")) {
+    return {
+      configured: true,
+      provider: "gemini-api",
+      apiKey,
+      model,
+      fallbackModel,
+    };
+  }
 
-  const mediaBlock = isPdf
-    ? { type: "document" as const, mime_type: input.mimeType, data: input.base64Data }
-    : { type: "image" as const, mime_type: input.mimeType, data: input.base64Data };
-
-  const interaction = await client.interactions.create({
+  return {
+    configured: false,
+    provider: "none",
     model,
-    system_instruction: SYSTEM_PROMPT,
-    input: [
-      mediaBlock,
-      { type: "text", text: "Extrae la cabecera, líneas y anotaciones manuscritas en JSON." },
-    ],
-    response_format: {
-      type: "text",
-      mime_type: "application/json",
-      schema: EXTRACTION_JSON_SCHEMA,
-    },
-  });
+    fallbackModel,
+  };
+}
 
-  const rawText = interaction.output_text;
+export function isAiConfigured(env: NodeJS.ProcessEnv = process.env): boolean {
+  return getAiRuntimeConfig(env).configured;
+}
+
+function createDefaultClient(cfg: AiRuntimeConfig): GenAiLikeClient {
+  if (cfg.provider === "vertex") {
+    return new GoogleGenAI({
+      vertexai: true,
+      project: cfg.project,
+      location: cfg.location,
+    }) as unknown as GenAiLikeClient;
+  }
+  return new GoogleGenAI({ apiKey: cfg.apiKey }) as unknown as GenAiLikeClient;
+}
+
+async function runSingleExtraction(params: {
+  client: GenAiLikeClient;
+  provider: "vertex" | "gemini-api";
+  model: string;
+  input: ExtractDocumentInput;
+}): Promise<ExtractedDocument> {
+  const { client, provider, model, input } = params;
+  let rawText: string | null | undefined;
+
+  if (provider === "vertex") {
+    const response = await client.models.generateContent({
+      model,
+      contents: [
+        {
+          role: "user",
+          parts: [
+            { inlineData: { mimeType: input.mimeType, data: input.base64Data } },
+            { text: EXTRACTION_USER_PROMPT },
+          ],
+        },
+      ],
+      config: {
+        systemInstruction: EXTRACTION_SYSTEM_PROMPT,
+        responseMimeType: "application/json",
+        responseJsonSchema: EXTRACTION_JSON_SCHEMA,
+        thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+      },
+    });
+    rawText = response.text;
+  } else {
+    const isPdf = input.mimeType === "application/pdf";
+    const mediaBlock = isPdf
+      ? { type: "document", mime_type: input.mimeType, data: input.base64Data }
+      : { type: "image", mime_type: input.mimeType, data: input.base64Data };
+
+    const interaction = await client.interactions.create({
+      model,
+      store: false,
+      system_instruction: EXTRACTION_SYSTEM_PROMPT,
+      input: [mediaBlock, { type: "text", text: EXTRACTION_USER_PROMPT }],
+      generation_config: { thinking_level: "low" },
+      response_format: {
+        type: "text",
+        mime_type: "application/json",
+        schema: EXTRACTION_JSON_SCHEMA,
+      },
+    });
+    rawText = interaction.output_text;
+  }
+
   if (!rawText) {
     throw new Error("La IA no devolvió contenido estructurado para el documento.");
   }
 
   const parsedJson: unknown = JSON.parse(rawText);
   return ExtractedDocumentSchema.parse(parsedJson);
+}
+
+function mismatchCount(extracted: ExtractedDocument): number {
+  const report = validateFiscalMath(extracted);
+  return report.lineMismatches.length + (report.headerMismatch ? 1 : 0);
+}
+
+export async function extractDocumentDetailed(
+  input: ExtractDocumentInput,
+  options?: ExtractDocumentOptions
+): Promise<ExtractionDetailedResult> {
+  const cfg = getAiRuntimeConfig(options?.env);
+  if (!cfg.configured || cfg.provider === "none") {
+    throw new Error(
+      "IA no configurada. Define GEMINI_API_KEY o GOOGLE_GENAI_USE_VERTEXAI=true con GOOGLE_CLOUD_PROJECT en .env.local."
+    );
+  }
+
+  const client = (options?.clientFactory ?? createDefaultClient)(cfg);
+  const primaryModel = options?.model || cfg.model;
+  const startedAt = Date.now();
+
+  let extracted = await runSingleExtraction({
+    client,
+    provider: cfg.provider,
+    model: primaryModel,
+    input,
+  });
+  let modelUsed = primaryModel;
+  let retried = false;
+  let mathReport = validateFiscalMath(extracted);
+
+  const shouldRetry =
+    options?.allowFallbackRetry !== false &&
+    extracted.doc_type === "factura" &&
+    !mathReport.isBalanced &&
+    cfg.fallbackModel !== primaryModel;
+
+  if (shouldRetry) {
+    retried = true;
+    try {
+      const retryExtracted = await runSingleExtraction({
+        client,
+        provider: cfg.provider,
+        model: cfg.fallbackModel,
+        input,
+      });
+      const retryMath = validateFiscalMath(retryExtracted);
+      const primaryIssues = mismatchCount(extracted);
+      const retryIssues = mismatchCount(retryExtracted);
+
+      if (retryMath.isBalanced || retryIssues < primaryIssues) {
+        extracted = retryExtracted;
+        mathReport = retryMath;
+        modelUsed = cfg.fallbackModel;
+      }
+    } catch {
+      // Mantiene la extracción primaria validada si el reintento puntual falla
+    }
+  }
+
+  return {
+    extracted,
+    modelUsed,
+    provider: cfg.provider,
+    retried,
+    mathBalanced: mathReport.isBalanced,
+    latencyMs: Date.now() - startedAt,
+  };
+}
+
+export async function extractDocumentWithAI(
+  input: ExtractDocumentInput,
+  options?: ExtractDocumentOptions
+): Promise<ExtractedDocument> {
+  const detailed = await extractDocumentDetailed(input, options);
+  return detailed.extracted;
 }

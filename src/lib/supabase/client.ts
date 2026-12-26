@@ -1,5 +1,6 @@
 import { createBrowserClient } from "@supabase/ssr";
 import { createClient } from "@supabase/supabase-js";
+import { isAiConfigured } from "../ai/extractDocument.ts";
 
 export function isSupabaseConfigured(): boolean {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
@@ -13,8 +14,7 @@ export function isSupabaseConfigured(): boolean {
 }
 
 export function isGeminiConfigured(): boolean {
-  const key = process.env.GEMINI_API_KEY?.trim();
-  return Boolean(key && !key.includes("tu-gemini"));
+  return isAiConfigured();
 }
 
 export function createSupabaseBrowserClient() {
