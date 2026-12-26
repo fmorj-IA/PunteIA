@@ -14,11 +14,16 @@ import { Badge } from "@/components/ui/badge";
 import { ThemeLanguageControls } from "@/components/layout/ThemeLanguageControls";
 
 interface SidebarShellProps {
-  demoMode: boolean;
+  aiConfigured: boolean;
+  persistenceConnected: boolean;
   children: React.ReactNode;
 }
 
-export function SidebarShell({ demoMode, children }: SidebarShellProps) {
+export function SidebarShell({
+  aiConfigured,
+  persistenceConnected,
+  children,
+}: SidebarShellProps) {
   const pathname = usePathname();
   const { t } = useI18n();
 
@@ -27,6 +32,13 @@ export function SidebarShell({ demoMode, children }: SidebarShellProps) {
     { href: "/upload", label: t.nav.upload, short: t.nav.uploadShort, icon: UploadCloud },
     { href: "/export", label: t.nav.export, short: t.nav.export, icon: FileSpreadsheet },
   ];
+
+  const envBadge =
+    persistenceConnected && aiConfigured
+      ? { variant: "success" as const, label: t.nav.connected, hint: t.nav.connectedHint }
+      : aiConfigured
+      ? { variant: "warning" as const, label: t.nav.aiInMemory, hint: t.nav.aiInMemoryHint }
+      : { variant: "warning" as const, label: t.nav.demoMode, hint: t.nav.demoHint };
 
   return (
     <div className="flex min-h-screen flex-col md:flex-row">
@@ -81,12 +93,10 @@ export function SidebarShell({ demoMode, children }: SidebarShellProps) {
               <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
                 {t.nav.environment}
               </span>
-              <Badge variant={demoMode ? "warning" : "success"}>
-                {demoMode ? t.nav.demoMode : t.nav.connected}
-              </Badge>
+              <Badge variant={envBadge.variant}>{envBadge.label}</Badge>
             </div>
             <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">
-              {demoMode ? t.nav.demoHint : t.nav.connectedHint}
+              {envBadge.hint}
             </p>
           </div>
         </div>

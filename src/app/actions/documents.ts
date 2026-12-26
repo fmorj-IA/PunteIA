@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { computeSha256 } from "@/lib/files/hash";
 import { extractDocumentWithAI } from "@/lib/ai/extractDocument";
+import { resolveExtractionForUpload } from "@/lib/ai/uploadPolicy";
 import { isGeminiConfigured } from "@/lib/supabase/client";
 import {
   createDocumentFromExtraction,
@@ -151,22 +152,19 @@ export async function uploadDocumentAction(
   }
 
   const base64 = Buffer.from(buffer).toString("base64");
-  let extracted: ExtractedDocument;
-  let mode: "ai" | "demo" = "demo";
-
-  if (isGeminiConfigured()) {
-    try {
-      extracted = await extractDocumentWithAI({
+  const resolution = await resolveExtractionForUpload({
+    aiConfigured: isGeminiConfigured(),
+    fileName: file.name,
+    runAi: () =>
+      extractDocumentWithAI({
         base64Data: base64,
         mimeType: file.type,
-      });
-      mode = "ai";
-    } catch {
-      extracted = buildDemoExtraction(file.name);
-      mode = "demo";
-    }
-  } else {
-    extracted = buildDemoExtraction(file.name);
+      }),
+    buildDemo: buildDemoExtraction,
+  });
+
+  if (!resolution.ok) {
+    return { ok: false, error: resolution.error };
   }
 
   const previewUrl = file.type.startsWith("image/")
@@ -174,21 +172,22 @@ export async function uploadDocumentAction(
     : "/demo/factura-recapitulativa.svg";
 
   const created = createDocumentFromExtraction({
-    extracted,
+    extracted: resolution.extracted,
     fileHash,
     fileUrl: previewUrl,
   });
 
   revalidatePath("/dashboard");
   revalidatePath("/export");
-  return { ok: true, documentId: created.id, mode };
+  return { ok: true, documentId: created.id, mode: resolution.mode };
 }
 
 export async function saveDocumentLinesAction(
   id: string,
-  lines: DocumentLine[]
+  lines: DocumentLine[],
+  totalAmount?: number | null
 ): Promise<{ ok: boolean; error?: string }> {
-  const updated = updateDocumentLinesAndStatus({ id, lines });
+  const updated = updateDocumentLinesAndStatus({ id, lines, totalAmount });
   if (!updated) {
     return { ok: false, error: "Documento no encontrado." };
   }
